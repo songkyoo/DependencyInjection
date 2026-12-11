@@ -2,10 +2,18 @@ namespace Macaron.DependencyInjection;
 
 public static class IDependencyResolverExtensions
 {
-    public static InjectionContext<T> For<T>(this IDependencyResolver resolver)
+    #region Injection
+    public static CreationContext<T> Of<T>(this IDependencyResolver resolver)
     {
-        return new InjectionContext<T>(resolver);
+        return new CreationContext<T>(resolver);
     }
+
+    public static InjectionContext<T> On<T>(this IDependencyResolver resolver, T instance)
+        where T : class
+    {
+        return new InjectionContext<T>(resolver, instance);
+    }
+    #endregion
 
     #region ResolveOrNull
     public static T? ResolveOrNull<T>(this IDependencyResolver dependencyResolver, object? tag = null)

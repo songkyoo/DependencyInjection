@@ -21,7 +21,7 @@ public class OptionalConstructorIncrementalTests
                 return new[]
                 {
                     Read(() => container.Resolve<Service>()),
-                    Read(() => container.For<Service>().Create()),
+                    Read(() => container.Of<Service>().Create()),
                 };
 
                 string Read(Func<Service> factory)

@@ -31,12 +31,10 @@ internal static class InjectionRenderer
         }
 
         source.AppendLine("        internal static void Inject(");
-        source.AppendLine($"            this global::Macaron.DependencyInjection.InjectionContext<{definition.ContextTypeName}> {definition.ContextName},");
 
-        var targetModifier = definition.IsValueType ? "ref " : "";
         var parameters = definition.Parameters.Length == 0 ? "" : $", {definition.Parameters}";
 
-        source.AppendLine($"            {targetModifier}{definition.TargetTypeName} {definition.TargetName}{parameters})");
+        source.AppendLine($"            this global::Macaron.DependencyInjection.InjectionContext<{definition.ContextTypeName}> {definition.ContextName}{parameters})");
         source.AppendLine("        {");
         source.AppendLine($"            var {definition.ResolverName} = {definition.ContextName}.Resolver;");
 
@@ -48,7 +46,7 @@ internal static class InjectionRenderer
             }
         }
 
-        source.AppendLine($"            {definition.TargetName}.{definition.MethodName}({definition.Arguments});");
+        source.AppendLine($"            {definition.ContextName}.Instance.{definition.MethodName}({definition.Arguments});");
         source.AppendLine("        }");
         source.AppendLine("    }");
         source.AppendLine("}");

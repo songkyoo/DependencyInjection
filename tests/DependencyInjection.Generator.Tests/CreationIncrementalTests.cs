@@ -8,7 +8,7 @@ public class CreationIncrementalTests
 {
     private const string ServiceDeclaration = "public class Service { }";
 
-    private const string ForUse =
+    private const string OfUse =
         """
         using Macaron.DependencyInjection;
 
@@ -16,15 +16,15 @@ public class CreationIncrementalTests
         {
             public void Configure(IDependencyResolver resolver)
             {
-                resolver.For<Service>();
+                resolver.Of<Service>();
             }
         }
         """;
 
     [Test]
-    public void RemovingLastFor_ShouldRemoveCreationAndUnregisteredFactory()
+    public void RemovingLastOf_ShouldRemoveCreationAndUnregisteredFactory()
     {
-        var use = CSharpSyntaxTree.ParseText(ForUse, InputParseOptions, "Creation.cs");
+        var use = CSharpSyntaxTree.ParseText(OfUse, InputParseOptions, "Creation.cs");
         var input = CreateCompilation(ServiceDeclaration).AddSyntaxTrees(use);
         var driver = CreateDriver().RunGeneratorsAndAnalyze(input, out _, out var diagnostics);
 
@@ -43,7 +43,7 @@ public class CreationIncrementalTests
     }
 
     [Test]
-    public void RemovingLastFor_ShouldKeepFactoryUsedByRegistration()
+    public void RemovingLastOf_ShouldKeepFactoryUsedByRegistration()
     {
         const string registration =
             """
@@ -57,7 +57,7 @@ public class CreationIncrementalTests
                 }
             }
             """;
-        var use = CSharpSyntaxTree.ParseText(ForUse, InputParseOptions, "Creation.cs");
+        var use = CSharpSyntaxTree.ParseText(OfUse, InputParseOptions, "Creation.cs");
         var input = CreateCompilation(ServiceDeclaration).AddSyntaxTrees(
             CSharpSyntaxTree.ParseText(registration, InputParseOptions, "Registration.cs"),
             use
@@ -79,7 +79,7 @@ public class CreationIncrementalTests
     }
 
     [Test]
-    public void RemovingRepeatedMethodForUses_ShouldRemoveOnlyLastInjectionAndPreserveOtherConstructionPaths()
+    public void RemovingRepeatedOnUses_ShouldRemoveOnlyLastInjectionAndPreserveOtherConstructionPaths()
     {
         const string additionalUse =
             """
@@ -88,7 +88,7 @@ public class CreationIncrementalTests
 
             public class AdditionalConfiguration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service?>(); }
+                public void Configure(IDependencyResolver resolver, Service service) { resolver.On(service); }
             }
             """;
         const string creationUse =
@@ -97,10 +97,11 @@ public class CreationIncrementalTests
 
             public class StableConfiguration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Stable>(); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Stable>(); }
             }
             """;
-        var firstUse = CSharpSyntaxTree.ParseText(ForUse, InputParseOptions, path: "First.cs");
+        var firstUseText = additionalUse.Replace("resolver.On(service)", "resolver.On<Service>(service)");
+        var firstUse = CSharpSyntaxTree.ParseText(firstUseText, InputParseOptions, path: "First.cs");
         var secondUse = CSharpSyntaxTree.ParseText(additionalUse, InputParseOptions, path: "Second.cs");
         var creation = CSharpSyntaxTree.ParseText(creationUse, InputParseOptions, path: "Creation.cs");
         var input = CreateCompilation(
@@ -141,7 +142,7 @@ public class CreationIncrementalTests
         Assert.That(diagnostics, Is.Empty);
         Assert.That(
             sources.Single(source => source.HintName == injection.HintName).SourceText.ToString(),
-            Does.Contain("InjectionContext<global::Service?>")
+            Is.EqualTo(injection.SourceText.ToString())
         );
 
         var noMethodUses = oneMethodUse.RemoveSyntaxTrees(secondUse);

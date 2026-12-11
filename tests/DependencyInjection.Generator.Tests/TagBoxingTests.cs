@@ -67,7 +67,7 @@ public class TagBoxingTests
                 public static (bool SameReferences, bool ValidValues, int Resolves, int Contains) Run()
                 {
                     var resolver = new RecordingResolver();
-                    var context = resolver.For<Service>();
+                    var context = resolver.Of<Service>();
 
                     context.Create();
                     context.Create();
@@ -86,8 +86,8 @@ public class TagBoxingTests
     }
 
     [TestCase("public Service([Tag(Kind.Main)] in string value) { }", "factory(resolver, ref collector);")]
-    [TestCase("public Service([Assisted] int count, [Tag(Kind.Main)] in string value) { }", "resolver.For<Service>().Create(1);")]
-    [TestCase("public void Initialize([Tag(Kind.Main)] in string value) { }", "resolver.For<Service>().Inject(instance);")]
+    [TestCase("public Service([Assisted] int count, [Tag(Kind.Main)] in string value) { }", "resolver.Of<Service>().Create(1);")]
+    [TestCase("public void Initialize([Tag(Kind.Main)] in string value) { }", "resolver.On(instance).Inject();")]
     public void GeneratedEntryPoint_ShouldReuseBoxedEnumTagAcrossCalls(string member, string operation)
     {
         var isFactory = operation.StartsWith("factory");
@@ -131,7 +131,7 @@ public class TagBoxingTests
                     var resolver = new RecordingResolver();
                     var collector = new CleanupCollector();
                     {{preparation}}
-                    {{(isFactory ? "Func<InjectionContext<Service>> discover = resolver.For<Service>;" : "")}}
+                    {{(isFactory ? "Func<CreationContext<Service>> discover = resolver.Of<Service>;" : "")}}
 
                     {{operation}}
                     {{operation}}

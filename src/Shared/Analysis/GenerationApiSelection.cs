@@ -9,7 +9,8 @@ internal static class GenerationApiSelection
     internal static bool IsCandidate(SimpleNameSyntax name)
     {
         return name.Identifier.ValueText
-            is "For"
+            is "Of"
+            or "On"
             or "Register"
             or "RegisterTransient"
             or "RegisterScoped"
@@ -65,19 +66,20 @@ internal static class GenerationApiSelection
         #endregion
     }
 
-    internal static int GetTargetTypeArgumentIndex(IMethodSymbol method, Compilation compilation)
+    internal static GenerationRequestKind GetRequestKind(IMethodSymbol method, Compilation compilation)
     {
         var definition = (method.ReducedFrom ?? method).OriginalDefinition;
 
         if (!definition.IsExtensionMethod || definition.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
         {
-            return -1;
+            return GenerationRequestKind.None;
         }
 
         var comparer = SymbolEqualityComparer.Default;
 
-        if (definition.Name == "For")
+        if (definition.Name is "Of" or "On")
         {
+            var isInjection = definition.Name == "On";
             var resolver = compilation.GetTypeByMetadataName(
                 "Macaron.DependencyInjection.IDependencyResolver"
             );
@@ -85,18 +87,25 @@ internal static class GenerationApiSelection
                 "Macaron.DependencyInjection.IDependencyResolverExtensions"
             );
             var context = resolver?.ContainingAssembly.GetTypeByMetadataName(
-                "Macaron.DependencyInjection.InjectionContext`1"
+                isInjection
+                    ? "Macaron.DependencyInjection.InjectionContext`1"
+                    : "Macaron.DependencyInjection.CreationContext`1"
             );
 
-            return definition.Arity == 1
-                && comparer.Equals(definition.ContainingType, extensions)
-                && definition.Parameters.Length == 1
-                && comparer.Equals(definition.Parameters[0].Type, resolver)
-                && definition.ReturnType is INamedTypeSymbol result
-                && comparer.Equals(result.OriginalDefinition, context)
-                && comparer.Equals(result.TypeArguments[0], definition.TypeParameters[0])
-                ? 0
-                : -1;
+            if (definition.Arity != 1
+                || !comparer.Equals(definition.ContainingType, extensions)
+                || definition.Parameters.Length != (isInjection ? 2 : 1)
+                || !comparer.Equals(definition.Parameters[0].Type, resolver)
+                || definition.ReturnType is not INamedTypeSymbol result
+                || !comparer.Equals(result.OriginalDefinition, context)
+                || !comparer.Equals(result.TypeArguments[0], definition.TypeParameters[0])
+                || (isInjection && !comparer.Equals(definition.Parameters[1].Type, definition.TypeParameters[0]))
+            )
+            {
+                return GenerationRequestKind.None;
+            }
+
+            return isInjection ? GenerationRequestKind.Injection : GenerationRequestKind.Creation;
         }
 
         if (definition.Name is not ("Register" or "RegisterTransient" or "RegisterScoped" or "RegisterSingleton")
@@ -104,7 +113,7 @@ internal static class GenerationApiSelection
             || !definition.ReturnsVoid
         )
         {
-            return -1;
+            return GenerationRequestKind.None;
         }
 
         var registrar = compilation.GetTypeByMetadataName(
@@ -123,7 +132,7 @@ internal static class GenerationApiSelection
             || !comparer.Equals(definition.Parameters[0].Type, registrar)
         )
         {
-            return -1;
+            return GenerationRequestKind.None;
         }
 
         if (hasLifetime && !comparer.Equals(
@@ -131,7 +140,7 @@ internal static class GenerationApiSelection
             registrar.ContainingAssembly.GetTypeByMetadataName("Macaron.DependencyInjection.Lifetime")
         ))
         {
-            return -1;
+            return GenerationRequestKind.None;
         }
 
         var tag = definition.Parameters[tagIndex];
@@ -143,7 +152,7 @@ internal static class GenerationApiSelection
             && cleanup is { IsOptional: true, Type: INamedTypeSymbol callback }
             && comparer.Equals(callback.OriginalDefinition, action)
             && comparer.Equals(callback.TypeArguments[0], definition.TypeParameters[0])
-            ? definition.Arity - 1
-            : -1;
+            ? GenerationRequestKind.Registration
+            : GenerationRequestKind.None;
     }
 }

@@ -80,7 +80,7 @@ public class AnalyzerSeparationTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) => resolver.For<Service>();
+                public void Configure(IDependencyResolver resolver) => resolver.Of<Service>();
             }
             """,
             additionalReferences: MetadataReference.CreateFromImage(image)
@@ -135,7 +135,7 @@ public class AnalyzerSeparationTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) => resolver.For<Service>();
+                public void Configure(IDependencyResolver resolver) => resolver.Of<Service>();
             }
             """
         );
@@ -161,7 +161,7 @@ public class AnalyzerSeparationTests
             {
                 public void Configure(IDependencyRegistrar registrar, IDependencyResolver resolver)
                 {
-                    registrar.RegisterSingleton(() => resolver.For<Service>().Create(1));
+                    registrar.RegisterSingleton(() => resolver.Of<Service>().Create(1));
                 }
             }
             """
@@ -203,8 +203,8 @@ public class AnalyzerSeparationTests
             {
                 public void Configure(IDependencyResolver resolver)
                 {
-                    resolver.For<GeneratedInvalid>();
-                    resolver.For<Valid>();
+                    resolver.On(new GeneratedInvalid());
+                    resolver.On(new Valid());
                 }
             }
             """

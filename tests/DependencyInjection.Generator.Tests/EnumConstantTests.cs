@@ -71,8 +71,8 @@ public class EnumConstantTests
                 });
 
                 return container.Resolve<TaggedService>().Value == "tagged"
-                    && container.For<TaggedService>().Create().Value == "tagged"
-                    && container.For<AssistedService>().Create().Value == Expected.Value;
+                    && container.Of<TaggedService>().Create().Value == "tagged"
+                    && container.Of<AssistedService>().Create().Value == Expected.Value;
             }
         }
         """;

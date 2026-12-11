@@ -50,7 +50,7 @@ public class MethodInjectionGenerationTests
                     var service = Service<string>.Existing();
                     var value = 3;
 
-                    container.For<Service<string>>().Inject(service, "caller", in value, names: new[] { "a", "b" });
+                    container.On(service).Inject("caller", in value, names: new[] { "a", "b" });
 
                     return $"{service.Value}|{Service<string>.Constructors}";
                 }
@@ -68,40 +68,6 @@ public class MethodInjectionGenerationTests
             sources.Single(source => source.HintName.StartsWith("Factories.")).SourceText.ToString(),
             Does.Not.Contain("typeof(global::Service")
         );
-    }
-
-    [Test]
-    public void StructTarget_ShouldMutateOriginalStorageWithoutConstructingOrCopyingIt()
-    {
-        var (compilation, _) = Generate(
-            """
-            using Macaron.DependencyInjection;
-
-            public struct State
-            {
-                public int Value;
-
-                [Inject] public void Initialize(in int value, [Assisted] int increment = 2) { Value += value + increment; }
-            }
-
-            public static class Probe
-            {
-                public static int Run()
-                {
-                    using var container = DependencyContainerFactory.Create(registrar => registrar.RegisterInstance(instance: 5));
-                    var state = new State { Value = 10 };
-                    var context = container.For<State>();
-
-                    context.Inject(ref state);
-                    context.Inject(ref state, increment: 4);
-
-                    return state.Value;
-                }
-            }
-            """
-        );
-
-        Assert.That(Execute<int>(compilation), Is.EqualTo(26));
     }
 
     [Test]
@@ -145,7 +111,7 @@ public class MethodInjectionGenerationTests
                 {
                     var service = new Service();
 
-                    Resolver.For<Service>().Inject(service);
+                    Resolver.On(service).Inject();
 
                     return service.Result;
                 }
@@ -190,12 +156,10 @@ public class MethodInjectionGenerationTests
                 {
                     using var container = DependencyContainerFactory.Create(registrar =>
                         registrar.RegisterInstance(instance: "dependency", tag: "base"));
-                    var overridden = container.For<Overridden>().Create();
-                    var hidden = container.For<Hidden>().Create();
-                    var context = container.For<Base>();
-
-                    context.Inject(overridden);
-                    context.Inject(hidden);
+                    var overridden = container.Of<Overridden>().Create();
+                    var hidden = container.Of<Hidden>().Create();
+                    container.On<Base>(overridden).Inject();
+                    container.On<Base>(hidden).Inject();
 
                     return $"{overridden.Value}|{hidden.Value}";
                 }
@@ -240,9 +204,9 @@ public class MethodInjectionGenerationTests
                     using var container = DependencyContainerFactory.Create(_ => { });
                     var method = new MethodDerived();
 
-                    container.For<MethodDerived>().Inject(method, "method");
+                    container.On(method).Inject("method");
 
-                    var constructor = container.For<ConstructorDerived>().Create("constructor");
+                    var constructor = container.Of<ConstructorDerived>().Create("constructor");
 
                     return $"{method.Value}|{constructor.Value}";
                 }
@@ -287,7 +251,7 @@ public class MethodInjectionGenerationTests
                     using var container = DependencyContainerFactory.Create(registrar => registrar.RegisterInstance(instance: 9));
                     var value = new External<int>();
 
-                    container.For<External<int>>().Inject(value);
+                    container.On(value).Inject();
 
                     return $"{value.Value}|{value.Name}";
                 }
@@ -324,7 +288,7 @@ public class MethodInjectionGenerationTests
                     using var container = DependencyContainerFactory.Create(_ => { });
                     var service = new Service();
 
-                    container.For<Service>().Inject(service);
+                    container.On(service).Inject();
 
                     return service.Value;
                 }
@@ -356,7 +320,7 @@ public class MethodInjectionGenerationTests
                         registrar.RegisterInstance(instance: new[] { "a", "b" }));
                     var service = new Service();
 
-                    container.For<Service>().Inject(service);
+                    container.On(service).Inject();
 
                     return service.Length;
                 }
@@ -368,7 +332,7 @@ public class MethodInjectionGenerationTests
     }
 
     [Test]
-    public void NullableAnnotationsAndRepeatedForUses_ShouldShareOneGeneratedMethod()
+    public void RepeatedInferredAndExplicitOnUses_ShouldShareOneGeneratedMethod()
     {
         var (compilation, sources) = Generate(
             """
@@ -385,9 +349,9 @@ public class MethodInjectionGenerationTests
             {
                 public void Configure(IDependencyResolver resolver, Service service)
                 {
-                    resolver.For<Service>().Inject(service);
-                    resolver.For<Service?>().Inject(service);
-                    resolver.For<Service>().Inject(service);
+                    resolver.On(service).Inject();
+                    resolver.On<Service>(service).Inject();
+                    resolver.On(service).Inject();
                 }
             }
             """
@@ -407,22 +371,23 @@ public class MethodInjectionGenerationTests
 
             public class Service
             {
-                public bool Called; [Inject] public void Initialize() { Called = true; }
+                public static bool Called { get; private set; }
+
+                [Inject]
+                public void Initialize() { Called = true; }
             }
 
             public static class Probe
             {
                 public static bool Run()
                 {
-                    var service = new Service();
-
-                    try { default(InjectionContext<Service>).Inject(service); }
-                    catch (InvalidOperationException) { return !service.Called; }
+                    try { default(InjectionContext<Service>).Inject(); }
+                    catch (InvalidOperationException) { return !Service.Called; }
 
                     return false;
                 }
 
-                public static void Discover(IDependencyResolver resolver) { resolver.For<Service>(); }
+                public static void Discover(IDependencyResolver resolver, Service service) { resolver.On(service); }
             }
             """
         );
@@ -459,7 +424,7 @@ public class MethodInjectionGenerationTests
                         registrar.RegisterSingleton<IService>((IDependencyResolver resolver, ref CleanupCollector collector) =>
                         {
                             var service = new Service();
-                            resolver.For<Service>().Inject(service);
+                            resolver.On(service).Inject();
                             return service;
                         });
                     });

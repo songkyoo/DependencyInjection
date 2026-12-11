@@ -86,9 +86,6 @@ internal static class CompilationValidation
                 return false;
             }
 
-            var contextType = semanticModel.Compilation.GetTypeByMetadataName(
-                "Macaron.DependencyInjection.InjectionContext`1"
-            );
             var syntax = node.SyntaxTree.GetRoot(cancellationToken).FindNode(diagnostic.Location.SourceSpan);
 
             // 발견 단계에는 Create·Inject 확장이 없으므로 사용자 팩토리 안의 호출도 생성 후에 바인딩해야 한다.
@@ -106,6 +103,11 @@ internal static class CompilationValidation
                 {
                     continue;
                 }
+
+                var contextMetadataName = access.Name.Identifier.ValueText == "Create"
+                    ? "Macaron.DependencyInjection.CreationContext`1"
+                    : "Macaron.DependencyInjection.InjectionContext`1";
+                var contextType = semanticModel.Compilation.GetTypeByMetadataName(contextMetadataName);
 
                 if (semanticModel.GetTypeInfo(access.Expression, cancellationToken).Type is INamedTypeSymbol receiver
                     && SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, contextType)

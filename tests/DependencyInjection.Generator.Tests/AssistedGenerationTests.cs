@@ -52,8 +52,8 @@ public class AssistedGenerationTests
                     registrar.RegisterTransient<int>(() => ++calls, tag: "middle");
                 });
                 var supplied = 20;
-                var first = container.For<Service<int>>().Create(context: 10, resolver: in supplied, dependency0: 30, @event: "explicit");
-                var second = container.For<Service<int>>().Create(11, 21, 31, "implicit");
+                var first = container.Of<Service<int>>().Create(context: 10, resolver: in supplied, dependency0: 30, @event: "explicit");
+                var second = container.Of<Service<int>>().Create(11, 21, 31, "implicit");
 
                 return new[] { first.Value, second.Value, calls.ToString() };
             }
@@ -121,15 +121,15 @@ public class AssistedGenerationTests
                 public static bool Run()
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
-                    var first = container.For<Service>().Create();
-                    var second = container.For<Service>().Create();
-                    var supplied = container.For<Service>().Create(
+                    var first = container.Of<Service>().Create();
+                    var second = container.Of<Service>().Create();
+                    var supplied = container.Of<Service>().Create(
                         day: DayOfWeek.Monday,
                         text: "named",
                         scale: 2M,
                         values: new[] { "a", "b" }
                     );
-                    var expanded = container.For<Service>().Create("params", 3M, DayOfWeek.Tuesday, "a", "b", "c");
+                    var expanded = container.Of<Service>().Create("params", 3M, DayOfWeek.Tuesday, "a", "b", "c");
 
                     return !ReferenceEquals(first, second) && first.Value == "null|1.25|Friday|0"
                         && supplied.Value == "named|2|Monday|2" && expanded.Value == "params|3|Tuesday|3";
@@ -182,8 +182,8 @@ public class AssistedGenerationTests
                 public static bool Run()
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
-                    var empty = container.For<Service<string>>().Create();
-                    var supplied = container.For<Service<string>>().Create("provided", (1, null), (2, "second"));
+                    var empty = container.Of<Service<string>>().Create();
+                    var supplied = container.Of<Service<string>>().Create("provided", (1, null), (2, "second"));
 
                     return empty.Value == null && empty.Count == 0 && supplied.Value == "provided" && supplied.Count == 2;
                 }
@@ -222,7 +222,7 @@ public class AssistedGenerationTests
                 public static bool Run()
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
-                    Service<string?> service = container.For<Service<string?>>().Create(null);
+                    Service<string?> service = container.Of<Service<string?>>().Create(null);
                     return service.Value == null;
                 }
             }
@@ -254,7 +254,7 @@ public class AssistedGenerationTests
                 public static int Run()
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
-                    return container.For<Service<int>>().Create(42).Value;
+                    return container.Of<Service<int>>().Create(42).Value;
                 }
             }
             """
@@ -303,7 +303,7 @@ public class AssistedGenerationTests
                 public static bool Run()
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
-                    var service = container.For<Service>().Create();
+                    var service = container.Of<Service>().Create();
 
                     return System.Collections.Generic.EqualityComparer<{{type}}>.Default.Equals(service.Value, {{value}});
                 }
@@ -347,7 +347,7 @@ public class AssistedGenerationTests
                 public static bool Run()
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
-                    return {{getBits}}(container.For<Service>().Create().Value) == {{expectedBits}};
+                    return {{getBits}}(container.Of<Service>().Create().Value) == {{expectedBits}};
                 }
             }
             """
@@ -375,7 +375,7 @@ public class AssistedGenerationTests
             {
                 public void Configure(IDependencyResolver resolver)
                 {
-                    resolver.For<Service>().{{call}};
+                    resolver.Of<Service>().{{call}};
                 }
             }
             """
@@ -403,8 +403,8 @@ public class AssistedGenerationTests
             {
                 public static bool Run()
                 {
-                    Func<IDependencyResolver, InjectionContext<Service>> forService = IDependencyResolverExtensions.For<Service>;
-                    try { default(InjectionContext<Service>).Create(); }
+                    Func<IDependencyResolver, CreationContext<Service>> forService = IDependencyResolverExtensions.Of<Service>;
+                    try { default(CreationContext<Service>).Create(); }
                     catch (InvalidOperationException) { return true; }
                     return false;
                 }

@@ -61,7 +61,7 @@ public class OptionalDefaultValueTests
                 {
                     using var container = DependencyContainerFactory.Create(registrar => registrar.RegisterTransient<Service>());
 
-                    return container.Resolve<Service>().Matches && container.For<Service>().Create().Matches;
+                    return container.Resolve<Service>().Matches && container.Of<Service>().Create().Matches;
                 }
             }
             """

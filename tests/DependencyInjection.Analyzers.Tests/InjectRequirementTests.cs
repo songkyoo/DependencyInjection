@@ -96,8 +96,8 @@ public class InjectRequirementTests
             {
                 public void Configure(IDependencyResolver resolver)
                 {
-                    resolver.For<Service>();
-                    resolver.For<Service>();
+                    resolver.Of<Service>();
+                    resolver.Of<Service>();
                 }
             }
             """,

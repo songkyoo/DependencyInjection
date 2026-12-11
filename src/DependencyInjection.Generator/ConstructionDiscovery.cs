@@ -61,11 +61,11 @@ internal static class ConstructionDiscovery
         }
 
         var compilation = semanticModel.Compilation;
-        var implementationIndex = GenerationApiSelection.GetTargetTypeArgumentIndex(method, compilation);
+        var requestKind = GenerationApiSelection.GetRequestKind(method, compilation);
         var definition = (method.ReducedFrom ?? method).OriginalDefinition;
         var comparer = SymbolEqualityComparer.Default;
 
-        if (implementationIndex < 0
+        if (requestKind == GenerationRequestKind.None
             || comparer.Equals(
                 semanticModel.GetEnclosingSymbol(name.SpanStart, cancellationToken)?.ContainingType,
                 definition.ContainingType
@@ -76,11 +76,13 @@ internal static class ConstructionDiscovery
         }
 
         var binding = GenerationApiSelection.GetBinding(name);
+        var implementationIndex = method.Arity - 1;
         var implementation = method.TypeArguments[implementationIndex];
 
         if (HasErrorDiagnostics(semanticModel, binding, cancellationToken)
             || ContainsType(implementation, TypeKind.Error)
-            || (implementation is INamedTypeSymbol named
+            || (requestKind != GenerationRequestKind.Injection
+                && implementation is INamedTypeSymbol named
                 && HasConstructorDeclarationErrors(named, compilation, cancellationToken)
             )
         )
@@ -92,7 +94,7 @@ internal static class ConstructionDiscovery
             ? genericName.TypeArgumentList.Arguments[implementationIndex].GetLocation()
             : name.GetLocation();
 
-        return new ConstructionRequest(implementation, location, name.GetReference(), IsForUse: method.Name == "For");
+        return new ConstructionRequest(implementation, location, name.GetReference(), requestKind);
     }
 
     internal static FactoryGenerationResult CreateDefinitions(
@@ -124,16 +126,16 @@ internal static class ConstructionDiscovery
                 continue;
             }
 
-            var implementationIndex = GenerationApiSelection.GetTargetTypeArgumentIndex(methodSymbol, compilation);
+            var requestKind = originalRequest.Kind;
 
-            if (implementationIndex < 0)
+            if (GenerationApiSelection.GetRequestKind(methodSymbol, compilation) != requestKind)
             {
                 continue;
             }
 
-            var implementationType = methodSymbol.TypeArguments[implementationIndex];
+            var implementationType = methodSymbol.TypeArguments[methodSymbol.Arity - 1];
 
-            if (!originalRequest.IsForUse
+            if (requestKind == GenerationRequestKind.Registration
                 && (HasAssistedConstructor(implementationType, compilation)
                     || InjectionDeclarationAnalysis.HasMethodInjection(implementationType, compilation)
                 )
@@ -171,7 +173,29 @@ internal static class ConstructionDiscovery
                 continue;
             }
 
-            if (declaration.Member is { MethodKind: not MethodKind.Constructor } injectionMethod)
+            var injectionMethod = declaration.Member is { MethodKind: not MethodKind.Constructor }
+                ? declaration.Member
+                : null;
+            var expectedKind = injectionMethod is null
+                ? GenerationRequestKind.Creation
+                : GenerationRequestKind.Injection;
+
+            if (request.Kind != GenerationRequestKind.Registration && request.Kind != expectedKind)
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    descriptor: DiagnosticDescriptors.InjectionEntryPointMismatch,
+                    location: name.Identifier.GetLocation(),
+                    messageArgs:
+                    [
+                        implementation.ToDisplayString(FullyQualifiedFormat),
+                        injectionMethod is null ? "constructor injection" : "method injection",
+                        injectionMethod is null ? "Of" : "On",
+                    ]
+                ));
+                continue;
+            }
+
+            if (injectionMethod is not null)
             {
                 if (injectionTypes.Any(type =>
                 {
@@ -238,7 +262,7 @@ internal static class ConstructionDiscovery
         #region Local Functions
         void AddCreation(ConstructionRequest request, CreationDefinition definition)
         {
-            if (request.IsForUse && !creations.Contains(definition))
+            if (request.Kind == GenerationRequestKind.Creation && !creations.Contains(definition))
             {
                 creations.Add(definition);
             }
@@ -317,7 +341,6 @@ internal static class ConstructionDiscovery
 
         var builder = new InjectionArgumentsBuilder(method, compilation);
         var contextName = builder.ReserveName("context");
-        var targetName = builder.ReserveName("instance");
         var resolverName = builder.ReserveName("resolver");
         var arguments = builder.Build(request.Location, resolverName);
 
@@ -331,16 +354,15 @@ internal static class ConstructionDiscovery
 
         return Ok(new InjectionDefinition(
             HintName: GetCreationHintName(implementation.Name, implementation.Arity, typeName),
-            ContextTypeName: implementation.ToDisplayString(signatureFormat),
-            TargetTypeName: implementation.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(signatureFormat),
-            IsValueType: implementation.IsValueType,
+            ContextTypeName: implementation
+                .WithNullableAnnotation(NullableAnnotation.NotAnnotated)
+                .ToDisplayString(signatureFormat),
             MethodName: EscapeName(method.Name),
             Parameters: arguments.Value.AssistedParameters,
             Arguments: arguments.Value.Arguments,
             DependencyStatements: arguments.Value.DependencyStatements,
             TagFields: arguments.Value.TagFields,
             ContextName: contextName,
-            TargetName: targetName,
             ResolverName: resolverName
         ));
     }

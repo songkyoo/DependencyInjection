@@ -63,8 +63,8 @@ public class CreationLifetimeTests
                 public static (bool, int, int) Run()
                 {
                     var container = DependencyContainerFactory.Create(_ => { });
-                    var first = container.For<Service>().Create();
-                    var second = container.For<Service>().Create();
+                    var first = container.Of<Service>().Create();
+                    var second = container.Of<Service>().Create();
                     container.Dispose();
 
                     var automaticDisposals = first.Disposals + second.Disposals;
@@ -101,7 +101,7 @@ public class CreationLifetimeTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    return container.For<Service>().Create().MethodCalls;
+                    return container.Of<Service>().Create().MethodCalls;
                 }
             }
             """
@@ -129,8 +129,8 @@ public class CreationLifetimeTests
                         registrar.RegisterTransient<Nested>();
                     });
                     IDependencyResolver resolver = root;
-                    var first = resolver.For<Service>().Create();
-                    var second = resolver.For<Service>().Create();
+                    var first = resolver.Of<Service>().Create();
+                    var second = resolver.Of<Service>().Create();
                     var correctDependencies = ReferenceEquals(first.Shared, root.Resolve<Shared>())
                         && ReferenceEquals(first.Scoped, root.Resolve<Scoped>())
                         && !ReferenceEquals(first.Nested, second.Nested)
@@ -171,7 +171,7 @@ public class CreationLifetimeTests
                     });
                     using var child = root.CreateChild();
                     IDependencyResolver resolver = child;
-                    var service = resolver.For<Service>().Create();
+                    var service = resolver.Of<Service>().Create();
                     var parentScoped = root.Resolve<Scoped>();
                     var correctDependencies = ReferenceEquals(service.Shared, root.Resolve<Shared>())
                         && ReferenceEquals(service.Scoped, child.Resolve<Scoped>())
@@ -211,7 +211,7 @@ public class CreationLifetimeTests
                     using var child = root.CreateChild();
                     using var scope = child.CreateLocalScope();
                     IDependencyResolver resolver = scope;
-                    var service = resolver.For<Service>().Create();
+                    var service = resolver.Of<Service>().Create();
                     var correctDependencies = ReferenceEquals(service.Shared, root.Resolve<Shared>())
                         && ReferenceEquals(service.Scoped, child.Resolve<Scoped>())
                         && !ReferenceEquals(service.Scoped, root.Resolve<Scoped>())
@@ -252,7 +252,7 @@ public class CreationLifetimeTests
                         registrar.RegisterInstance(instance: "direct");
                         registrar.RegisterInstance(instance: registered);
                     });
-                    var created = container.For<Service>().Create();
+                    var created = container.Of<Service>().Create();
 
                     return created.Value == "direct" && !ReferenceEquals(created, registered)
                         && ReferenceEquals(container.Resolve<Service>(), registered);
@@ -287,7 +287,7 @@ public class CreationLifetimeTests
                         registrar.RegisterTransient<Service>(() => throw new System.Exception("User factory was called."));
                     });
 
-                    return container.For<Service>().Create().Value;
+                    return container.Of<Service>().Create().Value;
                 }
             }
             """
@@ -337,14 +337,14 @@ public class CreationLifetimeTests
 
                     try
                     {
-                        container.For<FailingService>().Create();
+                        container.Of<FailingService>().Create();
                         throw new Exception("Creation should fail.");
                     }
                     catch (Exception error) when (ReferenceEquals(error, Failure)) { }
 
                     try
                     {
-                        scope.For<FailingService>().Create();
+                        scope.Of<FailingService>().Create();
                         throw new Exception("Creation should fail.");
                     }
                     catch (Exception error) when (ReferenceEquals(error, Failure)) { }
@@ -419,14 +419,14 @@ public class CreationLifetimeTests
 
                     try
                     {
-                        container.For<FailingService>().Create();
+                        container.Of<FailingService>().Create();
                         throw new Exception("Resolution should fail.");
                     }
                     catch (InvalidOperationException) { }
 
                     try
                     {
-                        scope.For<FailingService>().Create();
+                        scope.Of<FailingService>().Create();
                         throw new Exception("Resolution should fail.");
                     }
                     catch (InvalidOperationException) { }

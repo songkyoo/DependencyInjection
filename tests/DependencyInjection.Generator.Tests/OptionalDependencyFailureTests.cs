@@ -55,7 +55,7 @@ public class OptionalDependencyFailureTests
                     try { resolver.Resolve<Service>(); return false; }
                     catch (InvalidOperationException error) when (ReferenceEquals(error, failure)) { }
 
-                    try { resolver.For<Service>().Create(); return false; }
+                    try { resolver.Of<Service>().Create(); return false; }
                     catch (InvalidOperationException error) when (ReferenceEquals(error, failure)) { }
 
                     if (resources.Count != 2 || resources.Any(resource => resource.Disposals != 0) || Service.Created != 0)
@@ -99,7 +99,7 @@ public class OptionalDependencyFailureTests
                     try { container.Resolve<Service>(); return false; }
                     catch (InvalidOperationException error) when (error.Message.Contains("Factory returned null")) { }
 
-                    try { container.For<Service>().Create(); return false; }
+                    try { container.Of<Service>().Create(); return false; }
                     catch (InvalidOperationException error) when (error.Message.Contains("Factory returned null")) { }
 
                     return true;
@@ -136,7 +136,7 @@ public class OptionalDependencyFailureTests
                 {
                     using var container = DependencyContainerFactory.Create(registrar => registrar.RegisterTransient<Dependency>());
 
-                    try { container.For<Service>().Create(); return false; }
+                    try { container.Of<Service>().Create(); return false; }
                     catch (InvalidOperationException error)
                     {
                         return error.Message.Contains("Service not found") && error.Message.Contains("Missing");
@@ -177,7 +177,7 @@ public class OptionalDependencyFailureTests
                         registrar.RegisterTransient<Second>();
                     });
 
-                    try { container.For<First>().Create(); return false; }
+                    try { container.Of<First>().Create(); return false; }
                     catch (InvalidOperationException error)
                     {
                         return error.Message.Contains("Cyclic dependency detected");
@@ -209,7 +209,7 @@ public class OptionalDependencyFailureTests
                 public static bool Run()
                 {
                     var container = DependencyContainerFactory.Create(_ => { });
-                    var context = container.For<Service>();
+                    var context = container.Of<Service>();
                     container.Dispose();
 
                     try { context.Create(); return false; }

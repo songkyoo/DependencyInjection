@@ -98,6 +98,22 @@ internal static class InjectionDeclarationAnalysis
 
         var selected = marked.SingleOrDefault();
 
+        if (selected is { MethodKind: not MethodKind.Constructor }
+            && type.TypeKind == TypeKind.Struct
+        )
+        {
+            var location = FindInjectAttribute(selected, compilation)!
+                .ApplicationSyntaxReference?
+                .GetSyntax(cancellationToken)
+                .GetLocation() ?? useLocation;
+
+            return new InjectionDeclaration(
+                Member: selected,
+                Diagnostics: ImmutableArray.Create(CreateUnsupportedMethodDiagnostic(selected, location)),
+                HasCompilerErrors: false
+            );
+        }
+
         if (selected is not null && !compilation.IsSymbolAccessibleWithin(selected, within: compilation.Assembly))
         {
             var attribute = FindInjectAttribute(selected, compilation)!;
@@ -199,6 +215,11 @@ internal static class InjectionDeclarationAnalysis
             return null;
         }
 
+        return CreateUnsupportedMethodDiagnostic(method, location);
+    }
+
+    private static Diagnostic CreateUnsupportedMethodDiagnostic(IMethodSymbol method, Location location)
+    {
         return Diagnostic.Create(
             descriptor: DiagnosticDescriptors.UnsupportedInjectionMethod,
             location,

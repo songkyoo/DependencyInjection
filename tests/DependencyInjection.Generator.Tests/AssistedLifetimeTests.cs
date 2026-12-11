@@ -45,7 +45,7 @@ public class AssistedLifetimeTests
                         registrar.RegisterTransient<Resource>(() => new Resource());
                     });
                     using var scope = container.CreateLocalScope();
-                    var service = scope.For<Service>().Create(supplied);
+                    var service = scope.Of<Service>().Create(supplied);
                     scope.Dispose();
                     container.Dispose();
                     var sameResource = ReferenceEquals(service.Supplied, supplied) && !ReferenceEquals(service.Resolved, supplied);
@@ -115,9 +115,9 @@ public class AssistedLifetimeTests
                     IDependencyResolver rootResolver = root;
                     IDependencyResolver childResolver = child;
                     IDependencyResolver scopeResolver = scope;
-                    var rootService = rootResolver.For<Service>().Create("supplied");
-                    var childService = childResolver.For<Service>().Create("supplied");
-                    var scopeService = scopeResolver.For<Service>().Create("supplied");
+                    var rootService = rootResolver.Of<Service>().Create("supplied");
+                    var childService = childResolver.Of<Service>().Create("supplied");
+                    var scopeService = scopeResolver.Of<Service>().Create("supplied");
 
                     return rootService.Value == "supplied|root|nested" && ReferenceEquals(rootService.Resolver, root)
                         && childService.Value == "supplied|child|nested" && ReferenceEquals(childService.Resolver, child)
@@ -158,7 +158,7 @@ public class AssistedLifetimeTests
                     });
                     using var scope = container.CreateLocalScope();
 
-                    try { scope.For<Service>().Create(supplied); throw new Exception("Creation should fail."); }
+                    try { scope.Of<Service>().Create(supplied); throw new Exception("Creation should fail."); }
                     catch (Exception error) when (ReferenceEquals(error, Failure)) { }
 
                     var suppliedBefore = supplied.Disposals;
@@ -207,7 +207,7 @@ public class AssistedLifetimeTests
                     });
                     using var scope = container.CreateLocalScope();
 
-                    try { scope.For<Service>().Create(supplied); throw new Exception("Resolution should fail."); }
+                    try { scope.Of<Service>().Create(supplied); throw new Exception("Resolution should fail."); }
                     catch (InvalidOperationException) { }
 
                     var suppliedBefore = supplied.Disposals;

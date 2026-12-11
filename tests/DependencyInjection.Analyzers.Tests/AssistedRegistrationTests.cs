@@ -79,7 +79,7 @@ public class AssistedRegistrationTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    return container.For<Service>().Create(42).Value;
+                    return container.Of<Service>().Create(42).Value;
                 }
             }
             """;
@@ -124,8 +124,8 @@ public class AssistedRegistrationTests
     [TestCase(ResolverTransientRegistration)]
     [TestCase(ResolverLifetimeRegistration)]
     [TestCase("IDependencyRegistrarExtensions.RegisterInstance(registrar, new Service(1));")]
-    [TestCase("registrar.RegisterSingleton<Service>(() => resolver.For<Service>().Create(1));")]
-    [TestCase("registrar.RegisterSingleton(() => resolver.For<Service>().Create(1));")]
+    [TestCase("registrar.RegisterSingleton<Service>(() => resolver.Of<Service>().Create(1));")]
+    [TestCase("registrar.RegisterSingleton(() => resolver.Of<Service>().Create(1));")]
     public void AssistedConstructor_ShouldAllowExplicitFactoryAndInstanceRegistrations(string registration)
     {
         var consumer =

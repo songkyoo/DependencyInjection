@@ -56,6 +56,61 @@ public class MethodInjectionDiagnosticTests
         AssertCompiles(input);
     }
 
+    [TestCase("struct", "public")]
+    [TestCase("readonly struct", "private")]
+    public void StructInjectionMethod_ShouldReportTheAttributeInSource(string type, string accessibility)
+    {
+        var input = CreateCompilation(
+            $$"""
+            using Macaron.DependencyInjection;
+
+            public {{type}} State
+            {
+                [Inject] {{accessibility}} void Initialize() { }
+            }
+            """
+        );
+        var diagnostic = Analyze(input).Single();
+        var location = diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
+
+        Assert.That(diagnostic.Id, Is.EqualTo("MADI0015"));
+        Assert.That(location, Is.EqualTo("Inject"));
+        AssertCompiles(input);
+    }
+
+    [Test]
+    public void ExternalStructInjectionMethod_ShouldReportAtOfAndBlockGeneration()
+    {
+        var external = EmitAssembly(CreateCompilation(
+            """
+            using Macaron.DependencyInjection;
+
+            public readonly struct ExternalState
+            {
+                [Inject] private void Initialize() { }
+            }
+            """,
+            assemblyName: "ExternalStates"
+        ));
+        var (_, sources, diagnostics) = GenerateWithDiagnostics(
+            """
+            using Macaron.DependencyInjection;
+
+            public class Configuration
+            {
+                public void Configure(IDependencyResolver resolver) => resolver.Of<ExternalState>();
+            }
+            """,
+            additionalReferences: MetadataReference.CreateFromImage(external)
+        );
+        var diagnostic = diagnostics.Single();
+        var location = diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
+
+        Assert.That(diagnostic.Id, Is.EqualTo("MADI0015"));
+        Assert.That(location, Is.EqualTo("ExternalState"));
+        Assert.That(sources.Any(source => source.HintName.StartsWith("InjectionContextExtensions.")), Is.False);
+    }
+
     [TestCase("[Inject] public void Initialize([Assisted] Missing value) { }")]
     [TestCase("[Inject] public async void Initialize([Assisted] Missing value) { await System.Threading.Tasks.Task.Yield(); }")]
     [TestCase("[Inject, Inject] public void Initialize(ref int value) { }")]
@@ -101,10 +156,10 @@ public class MethodInjectionDiagnosticTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver)
+                public void Configure(IDependencyResolver resolver, Service service, Valid valid)
                 {
-                    resolver.For<Service>();
-                    resolver.For<Valid>();
+                    resolver.On(service);
+                    resolver.On(valid);
                 }
             }
             """
@@ -146,7 +201,7 @@ public class MethodInjectionDiagnosticTests
             using Macaron.DependencyInjection;
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service>(); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }
             }
             """,
             additionalReferences: MetadataReference.CreateFromImage(external)

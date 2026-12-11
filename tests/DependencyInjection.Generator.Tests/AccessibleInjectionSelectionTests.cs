@@ -40,7 +40,7 @@ public class AccessibleInjectionSelectionTests
                         registrar.RegisterTransient<Service>();
                     });
 
-                    return (container.Resolve<Service>().Value, container.For<Service>().Create().Value);
+                    return (container.Resolve<Service>().Value, container.Of<Service>().Create().Value);
                 }
             }
             """
@@ -77,7 +77,7 @@ public class AccessibleInjectionSelectionTests
                         registrar.RegisterInstance(instance: new Service(9), tag: "explicit");
                     });
 
-                    return (container.Resolve<Service>().Value, container.For<Service>().Create().Value,
+                    return (container.Resolve<Service>().Value, container.Of<Service>().Create().Value,
                         container.Resolve<Service>(tag: "explicit").Value);
                 }
             }
@@ -111,7 +111,7 @@ public class AccessibleInjectionSelectionTests
                     using var container = DependencyContainerFactory.Create(_ => { });
                     var service = new Service();
 
-                    container.For<Service>().Inject(service, 42);
+                    container.On(service).Inject(42);
 
                     return service.Value;
                 }
@@ -139,7 +139,7 @@ public class AccessibleInjectionSelectionTests
             }
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service>(); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }
             }
             """
         );
@@ -172,7 +172,7 @@ public class AccessibleInjectionSelectionTests
                 {
                     using var container = DependencyContainerFactory.Create(registrar => registrar.RegisterInstance(instance: 42));
 
-                    return container.For<Service>().Create().Value;
+                    return container.Of<Service>().Create().Value;
                 }
             }
             """
@@ -210,7 +210,7 @@ public class AccessibleInjectionSelectionTests
                 {
                     using var container = DependencyContainerFactory.Create(registrar => registrar.RegisterTransient<Service>());
 
-                    return (container.Resolve<Service>().Value, container.For<Service>().Create().Value);
+                    return (container.Resolve<Service>().Value, container.Of<Service>().Create().Value);
                 }
             }
             """,
@@ -249,7 +249,7 @@ public class AccessibleInjectionSelectionTests
                         registrar.RegisterTransient<Service>();
                     });
 
-                    return (container.Resolve<Service>().Value, container.For<Service>().Create().Value);
+                    return (container.Resolve<Service>().Value, container.Of<Service>().Create().Value);
                 }
             }
             """, additionalReferences: MetadataReference.CreateFromImage(external)
@@ -271,7 +271,7 @@ public class AccessibleInjectionSelectionTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service>(); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }
             }
             """,
             additionalReferences: MetadataReference.CreateFromImage(external)
@@ -304,7 +304,7 @@ public class AccessibleInjectionSelectionTests
             using Macaron.DependencyInjection;
             public class Derived : Base
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service>(); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }
             }
             """,
             additionalReferences: MetadataReference.CreateFromImage(external)
@@ -316,7 +316,7 @@ public class AccessibleInjectionSelectionTests
 
     [TestCase("private Service() { }", "MADI0006")]
     [TestCase(UnmarkedAccessibleConstructors, "MADI0007")]
-    public void ConstructorSelectionFailure_ShouldNotAddEntryPointMismatch(string constructors, string expectedId)
+    public void OfWithConstructorSelectionFailure_ShouldReportConstructorDiagnostic(string constructors, string expectedId)
     {
         var (_, _, diagnostics) = GenerateWithDiagnostics(
             $$"""
@@ -329,7 +329,7 @@ public class AccessibleInjectionSelectionTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver, Service value) { resolver.For<Service>().Inject(value); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Service>().Create(); }
             }
             """
         );

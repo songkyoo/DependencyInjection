@@ -116,7 +116,7 @@ public class FactoryDiagnosticTests
                 public void Configure(IDependencyRegistrar registrar, IDependencyResolver resolver)
                 {
                     registrar.RegisterTransient<object, Service>();
-                    resolver.For<Service>();
+                    resolver.Of<Service>();
                 }
             }
             """;

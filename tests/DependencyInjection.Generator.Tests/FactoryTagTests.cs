@@ -59,13 +59,13 @@ public class FactoryTagTests
                 {
                     container.Resolve<Service<string>>("service").Value,
                     container.Resolve<IService>("service").Value,
-                    container.For<Service<string>>().Create().Value,
+                    container.Of<Service<string>>().Create().Value,
                     child.Resolve<Service<string>>("service").Value,
                     child.Resolve<IService>("service").Value,
-                    child.For<Service<string>>().Create().Value,
+                    child.Of<Service<string>>().Create().Value,
                     scope.Resolve<Service<string>>("service").Value,
                     scope.Resolve<IService>("service").Value,
-                    scope.For<Service<string>>().Create().Value,
+                    scope.Of<Service<string>>().Create().Value,
                 };
             }
         }
@@ -135,7 +135,7 @@ public class FactoryTagTests
                     return new[]
                     {
                         container.Resolve<Service>("service").Value,
-                        container.For<Service>().Create().Value,
+                        container.Of<Service>().Create().Value,
                     };
                 }
             }

@@ -36,19 +36,19 @@ public class CreationGenerationTests
             {
                 using var container = DependencyContainerFactory.Create(_ => { });
 
-                return container.For<A.Service<int>>().Create() != null
-                    && container.For<A.Service<string>>().Create() != null
-                    && container.For<B.Service<int>>().Create() != null
-                    && container.For<Outer<string>.Inner>().Create().Equals(new Outer<string>.Inner())
-                    && container.For<Empty>().Create().Equals(new Empty());
+                return container.Of<A.Service<int>>().Create() != null
+                    && container.Of<A.Service<string>>().Create() != null
+                    && container.Of<B.Service<int>>().Create() != null
+                    && container.Of<Outer<string>.Inner>().Create().Equals(new Outer<string>.Inner())
+                    && container.Of<Empty>().Create().Equals(new Empty());
             }
         }
         """;
 
-    [TestCase("resolver.For<Service>()")]
-    [TestCase("IDependencyResolverExtensions.For<Service>(resolver)")]
-    [TestCase("resolver?.For<Service>()")]
-    public void ForInvocation_ShouldGenerateCreateAndShareRegisteredFactory(string expression)
+    [TestCase("resolver.Of<Service>()")]
+    [TestCase("IDependencyResolverExtensions.Of<Service>(resolver)")]
+    [TestCase("resolver?.Of<Service>()")]
+    public void OfInvocation_ShouldGenerateCreateAndShareRegisteredFactory(string expression)
     {
         var (compilation, sources) = Generate(
             $$"""
@@ -84,7 +84,7 @@ public class CreationGenerationTests
     }
 
     [Test]
-    public void ForMethodGroup_ShouldDiscoverUnregisteredTarget()
+    public void OfMethodGroup_ShouldDiscoverUnregisteredTarget()
     {
         var (compilation, sources) = Generate(
             """
@@ -99,7 +99,7 @@ public class CreationGenerationTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
                     IDependencyResolver resolver = container;
-                    Func<InjectionContext<Service>> getContext = resolver.For<Service>;
+                    Func<CreationContext<Service>> getContext = resolver.Of<Service>;
 
                     return getContext().Create() is Service;
                 }
@@ -161,7 +161,7 @@ public class CreationGenerationTests
                         registrar.RegisterInstance(instance: new[] { 1, 2 });
                     });
 
-                    return container.For<Service>().Create().Value;
+                    return container.Of<Service>().Create().Value;
                 }
             }
             """
@@ -190,7 +190,7 @@ public class CreationGenerationTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    return container.For<Service>().Create().Value == "fallback";
+                    return container.Of<Service>().Create().Value == "fallback";
                 }
             }
             """
@@ -218,7 +218,7 @@ public class CreationGenerationTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    try { container.For<Service>().Create(); }
+                    try { container.Of<Service>().Create(); }
                     catch (InvalidOperationException) { return true; }
 
                     return false;
@@ -228,6 +228,39 @@ public class CreationGenerationTests
         );
 
         Assert.That(Execute<bool>(compilation), Is.True);
+    }
+
+    [TestCase("struct")]
+    [TestCase("readonly struct")]
+    public void OfStruct_ShouldUseTheMarkedConstructor(string type)
+    {
+        var (compilation, _) = Generate(
+            $$"""
+            using Macaron.DependencyInjection;
+
+            public {{type}} State
+            {
+                public int Value { get; }
+
+                [Inject]
+                public State(int dependency, [Assisted] int increment)
+                {
+                    Value = dependency + increment;
+                }
+            }
+
+            public static class Probe
+            {
+                public static int Run()
+                {
+                    using var container = DependencyContainerFactory.Create(registrar => registrar.RegisterInstance(40));
+                    return container.Of<State>().Create(increment: 2).Value;
+                }
+            }
+            """
+        );
+
+        Assert.That(Execute<int>(compilation), Is.EqualTo(42));
     }
 
     [Test]
@@ -244,9 +277,9 @@ public class CreationGenerationTests
             {
                 public static bool Run()
                 {
-                    Func<IDependencyResolver, InjectionContext<Service>> forService = IDependencyResolverExtensions.For<Service>;
+                    Func<IDependencyResolver, CreationContext<Service>> forService = IDependencyResolverExtensions.Of<Service>;
 
-                    try { default(InjectionContext<Service>).Create(); return false; }
+                    try { default(CreationContext<Service>).Create(); return false; }
                     catch (InvalidOperationException) { return true; }
                 }
             }
@@ -257,17 +290,17 @@ public class CreationGenerationTests
     }
 
     [Test]
-    public void UnrelatedForMethod_ShouldNotDiscoverTarget()
+    public void UnrelatedOfMethod_ShouldNotDiscoverTarget()
     {
         var (compilation, sources) = Generate(
             """
             public class Fake
             {
-                public static void For<T>() { }
+                public static void Of<T>() { }
             }
             public class Probe
             {
-                public void Run() { Fake.For<object>(); }
+                public void Run() { Fake.Of<object>(); }
             }
             """
         );
@@ -286,7 +319,7 @@ public class CreationGenerationTests
             {
                 public static Service From(IDependencyResolver resolver)
                 {
-                    return resolver.For<Service>().Create();
+                    return resolver.Of<Service>().Create();
                 }
             }
 

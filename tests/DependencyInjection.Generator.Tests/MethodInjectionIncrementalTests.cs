@@ -107,13 +107,13 @@ public class MethodInjectionIncrementalTests
         [Inject] public void Second() { }
         """;
 
-    private const string ForUse =
+    private const string OfUse =
         """
         using Macaron.DependencyInjection;
 
         public class Configuration
         {
-            public void Configure(IDependencyResolver resolver) { resolver.For<Service>(); }
+            public void Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }
         }
         """;
 
@@ -131,8 +131,8 @@ public class MethodInjectionIncrementalTests
                     registrar.RegisterInstance(instance: "provided", tag: "second"));
                 var service = new Service();
 
-                container.For<Service>().Inject(service);
-                container.For<Stable>().Create();
+                container.On(service).Inject();
+                container.Of<Stable>().Create();
 
                 return service.Value;
             }
@@ -141,10 +141,11 @@ public class MethodInjectionIncrementalTests
 
     [TestCase(UnmarkedMethod)]
     [TestCase(Constructor)]
-    public void DirectMethodInjectAddedAndRemoved_ShouldReplaceEntryPointAndFactory(string constructorPath)
+    public void MethodInjectionAdded_ShouldInvalidateOfAndGenerateInjectAfterSwitchingToOn(string constructorPath)
     {
         var original = CreateService(constructorPath);
-        var input = CreateCompilation(ForUse).AddSyntaxTrees(original);
+        var consumer = CreateCompilation(OfUse);
+        var input = consumer.AddSyntaxTrees(original);
         var driver = CreateDriver().RunGeneratorsAndAnalyze(input, out var first, out var diagnostics);
         var creation = GetContextSource(driver, "Service");
 
@@ -154,13 +155,24 @@ public class MethodInjectionIncrementalTests
         AssertCompiles(first);
 
         var method = CreateService(ParameterlessMethod);
+        var changed = input.ReplaceSyntaxTree(original, method);
+        driver = driver.RunGeneratorsAndAnalyze(changed, out _, out diagnostics);
+        var mismatchedSources = driver.GetRunResult().Results.Single().GeneratedSources;
 
+        Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(["MADI0017"]));
+        Assert.That(mismatchedSources.Any(source => source.HintName == creation.HintName), Is.False);
+        Assert.That(GetFactories(driver), Does.Not.Contain("typeof(global::Service)"));
+
+        var onUse = OfUse.Replace(
+            "Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }",
+            "Configure(IDependencyResolver resolver, Service service) { resolver.On(service); }"
+        );
+        var onTree = CreateCompilation(onUse).SyntaxTrees.Single();
         driver = driver.RunGeneratorsAndAnalyze(
-            input.ReplaceSyntaxTree(original, method),
+            changed.ReplaceSyntaxTree(consumer.SyntaxTrees.Single(), onTree),
             out var output,
             out diagnostics
         );
-
         var injection = GetContextSource(driver, "Service");
 
         Assert.That(diagnostics, Is.Empty);
@@ -412,8 +424,8 @@ public class MethodInjectionIncrementalTests
                     using var container = DependencyContainerFactory.Create(_ => { });
                     var injected = new Injected();
 
-                    container.For<Constructed>().Create();
-                    container.For<Injected>().Inject(injected, 42);
+                    container.Of<Constructed>().Create();
+                    container.On(injected).Inject(42);
 
                     return injected.Value;
                 }

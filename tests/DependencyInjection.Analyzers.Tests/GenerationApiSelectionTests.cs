@@ -321,7 +321,7 @@ public class GenerationApiSelectionTests
             {
                 public static void RegisterTransient<T>(this IDependencyRegistrar registrar, int marker) { }
                 public static void Register<T>(this IDependencyRegistrar registrar, int marker) { }
-                public static void For<T>(this IDependencyResolver resolver, int marker) { }
+                public static void Of<T>(this IDependencyResolver resolver, int marker) { }
             }
 
             public class Configuration
@@ -330,7 +330,7 @@ public class GenerationApiSelectionTests
                 {
                     registrar.RegisterTransient<Service>(marker: 1);
                     UserExtensions.Register<Service>(registrar, marker: 1);
-                    resolver.For<Service>(marker: 1);
+                    resolver.Of<Service>(marker: 1);
                 }
             }
             """,

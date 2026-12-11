@@ -26,9 +26,9 @@ internal static class RegistrationValidation
             return ImmutableArray<Diagnostic>.Empty;
         }
 
-        var targetIndex = GenerationApiSelection.GetTargetTypeArgumentIndex(method, compilation);
+        var requestKind = GenerationApiSelection.GetRequestKind(method, compilation);
 
-        if (targetIndex < 0)
+        if (requestKind == GenerationRequestKind.None)
         {
             return ImmutableArray<Diagnostic>.Empty;
         }
@@ -44,13 +44,19 @@ internal static class RegistrationValidation
             return ImmutableArray<Diagnostic>.Empty;
         }
 
-        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+        var targetIndex = method.Arity - 1;
 
         model = models.ForTypes(model, types: [method.TypeArguments[targetIndex]]);
         compilation = model.Compilation;
-        method = GenerationApiSelection.GetBoundMethod(name, model, cancellationToken)!;
 
-        var type = method.TypeArguments[targetIndex];
+        if (GenerationApiSelection.GetBoundMethod(name, model, cancellationToken) is not { } reboundMethod
+            || GenerationApiSelection.GetRequestKind(reboundMethod, compilation) != requestKind
+        )
+        {
+            return ImmutableArray<Diagnostic>.Empty;
+        }
+
+        var type = reboundMethod.TypeArguments[targetIndex];
         var location = name is GenericNameSyntax generic
             ? generic.TypeArgumentList.Arguments[targetIndex].GetLocation()
             : name.GetLocation();
@@ -60,6 +66,7 @@ internal static class RegistrationValidation
             return ImmutableArray<Diagnostic>.Empty;
         }
 
+        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         var declaration = InjectionDeclarationAnalysis.Analyze(named, compilation, location, cancellationToken);
 
         // 소스 선언은 선언 위치에 한 번 보고하고 외부 선언은 각 사용 위치에서 검사한다.
@@ -68,7 +75,10 @@ internal static class RegistrationValidation
             diagnostics.AddRange(declaration.Diagnostics);
         }
 
-        if (method.Name == "For" || declaration.HasErrors || declaration.Member is not { } member)
+        if (requestKind != GenerationRequestKind.Registration
+            || declaration.HasErrors
+            || declaration.Member is not { } member
+        )
         {
             return diagnostics.ToImmutable();
         }

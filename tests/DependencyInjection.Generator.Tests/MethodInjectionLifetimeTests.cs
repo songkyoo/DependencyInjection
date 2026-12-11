@@ -70,8 +70,10 @@ public class MethodInjectionLifetimeTests
                         registrar.RegisterSingleton<Shared>();
                     });
 
-                    root.For<Service>().Inject(target, supplied);
-                    root.For<Service>().Inject(target, supplied);
+                    var context = root.On(target);
+
+                    context.Inject(supplied);
+                    context.Inject(supplied);
 
                     var correctDependencies = target.Resolved.Count == 2
                         && !ReferenceEquals(target.Resolved[0], target.Resolved[1])
@@ -113,7 +115,7 @@ public class MethodInjectionLifetimeTests
                     var parentScoped = root.Resolve<Scoped>();
                     var target = new Service();
 
-                    child.For<Service>().Inject(target, new Resource());
+                    child.On(target).Inject(new Resource());
 
                     var correctDependencies = ReferenceEquals(target.Resolver, child)
                         && ReferenceEquals(target.Scoped, child.Resolve<Scoped>())
@@ -153,7 +155,7 @@ public class MethodInjectionLifetimeTests
                     using var scope = child.CreateLocalScope();
                     var target = new Service();
 
-                    scope.For<Service>().Inject(target, new Resource());
+                    scope.On(target).Inject(new Resource());
 
                     var correctDependencies = ReferenceEquals(target.Resolver, scope)
                         && ReferenceEquals(target.Scoped, child.Resolve<Scoped>())
@@ -197,7 +199,7 @@ public class MethodInjectionLifetimeTests
                     using var scope = container.CreateLocalScope();
                     var target = new Failing();
 
-                    try { scope.For<Failing>().Inject(target); }
+                    try { scope.On(target).Inject(); }
                     catch (InvalidOperationException)
                     {
                         var retained = resource.Disposals == 0 && target.Calls == 0;
@@ -248,7 +250,7 @@ public class MethodInjectionLifetimeTests
                     using var scope = container.CreateLocalScope();
                     var target = new Failing();
 
-                    try { scope.For<Failing>().Inject(target, supplied); }
+                    try { scope.On(target).Inject(supplied); }
                     catch (Exception error) when (ReferenceEquals(error, Failure))
                     {
                         var retained = resolved.Disposals == 0 && target.Calls == 1;
@@ -257,41 +259,6 @@ public class MethodInjectionLifetimeTests
 
                         return retained && resolved.Disposals == 1 && supplied.Disposals == 0 && target.Disposals == 0;
                     }
-
-                    return false;
-                }
-            }
-            """
-        );
-
-        Assert.That(Execute<bool>(compilation), Is.True);
-    }
-
-    [Test]
-    public void ThrowingStructMethod_ShouldKeepPartialMutationInOriginalStorage()
-    {
-        var (compilation, _) = Generate(
-            """
-            using System;
-            using Macaron.DependencyInjection;
-
-            public struct State
-            {
-                public int Value;
-
-                [Inject] public void Initialize([Assisted] int value) { Value = value; throw Probe.Failure; }
-            }
-            public static class Probe
-            {
-                public static readonly Exception Failure = new Exception("method failed");
-
-                public static bool Run()
-                {
-                    using var container = DependencyContainerFactory.Create(_ => { });
-                    var state = default(State);
-
-                    try { container.For<State>().Inject(ref state, 42); }
-                    catch (Exception error) when (ReferenceEquals(error, Failure)) { return state.Value == 42; }
 
                     return false;
                 }
@@ -325,7 +292,7 @@ public class MethodInjectionLifetimeTests
                     using var container = DependencyContainerFactory.Create(_ => { });
                     var target = new Service();
 
-                    try { container.For<Service>().Inject(target); }
+                    try { container.On(target).Inject(); }
                     catch (InvalidOperationException) { return !target.Called; }
 
                     return false;
@@ -362,7 +329,7 @@ public class MethodInjectionLifetimeTests
                         registrar.RegisterTransient<int>(() => throw Failure));
                     var target = new Service();
 
-                    try { container.For<Service>().Inject(target); }
+                    try { container.On(target).Inject(); }
                     catch (Exception error) when (ReferenceEquals(error, Failure)) { return !target.Called; }
 
                     return false;

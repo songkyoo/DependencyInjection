@@ -51,8 +51,8 @@ public class MethodInjectionMetadataTests
                 var number = new Service<int>();
                 var text = new Service<string>();
 
-                container.For<Service<int>>().Inject(number);
-                container.For<Service<string>>().Inject(text);
+                container.On(number).Inject();
+                container.On(text).Inject();
 
                 return new[] { $"{number.Value}|{number.Name}", $"{text.Value}|{text.Name}" };
             }
@@ -98,7 +98,7 @@ public class MethodInjectionMetadataTests
     [TestCase("[Inject] private void Initialize() { }", "MADI0018")]
     [TestCase(DuplicateMethods, "MADI0005")]
     [TestCase("[Inject] public void Initialize(ref T value) { }", "MADI0008")]
-    public void InvalidReplacementMetadata_ShouldReportEachForUseAndRestoreAfterCorrection(
+    public void InvalidReplacementMetadata_ShouldReportEachEntryPointUseAndRestoreAfterCorrection(
         string declaration,
         string expectedId
     )
@@ -127,7 +127,7 @@ public class MethodInjectionMetadataTests
         });
 
         Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo([expectedId, expectedId]));
-        Assert.That(useTexts, Is.EqualTo(["Service<int>", "Service<string>"]));
+        Assert.That(useTexts, Is.EqualTo(["On", "On"]));
         Assert.That(diagnostics.SelectMany(diagnostic => diagnostic.AdditionalLocations), Is.Empty);
         Assert.That(GetContextSources(driver), Is.Empty);
 
@@ -139,7 +139,7 @@ public class MethodInjectionMetadataTests
     }
 
     [Test]
-    public void ReplacedMetadataConstructor_ShouldReplaceMethodPathWithoutChangingForUse()
+    public void ReplacedMetadataConstructor_ShouldInvalidateOnAndGenerateCreateAfterSwitchingToOf()
     {
         const string consumer =
             """
@@ -147,7 +147,7 @@ public class MethodInjectionMetadataTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service<int>>(); }
+                public void Configure(IDependencyResolver resolver, Service<int> service) { resolver.On(service); }
             }
             """;
         var methodImage = EmitService(FirstMethod);
@@ -161,8 +161,19 @@ public class MethodInjectionMetadataTests
         Assert.That(diagnostics, Is.Empty);
         Assert.That(original.Value, Does.Contain("void Inject("));
 
+        var changed = input.ReplaceReference(methodReference, constructorReference);
+        driver = driver.RunGeneratorsAndAnalyze(changed, out _, out diagnostics);
+
+        Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(["MADI0017"]));
+        Assert.That(GetContextSources(driver), Is.Empty);
+
+        var ofUse = consumer.Replace(
+            "Configure(IDependencyResolver resolver, Service<int> service) { resolver.On(service); }",
+            "Configure(IDependencyResolver resolver) { resolver.Of<Service<int>>(); }"
+        );
+        var ofTree = CreateCompilation(ofUse).SyntaxTrees.Single();
         driver = driver.RunGeneratorsAndAnalyze(
-            input.ReplaceReference(methodReference, constructorReference),
+            changed.ReplaceSyntaxTree(input.SyntaxTrees.Single(), ofTree),
             out var updated,
             out diagnostics
         );
@@ -211,12 +222,12 @@ public class MethodInjectionMetadataTests
                 public static string[] Run()
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
-                    var derived = container.For<Derived>().Create();
-                    var hidden = container.For<Hidden>().Create();
+                    var derived = container.Of<Derived>().Create();
+                    var hidden = container.Of<Hidden>().Create();
                     var before = derived.Value;
 
-                    container.For<Base>().Inject(derived);
-                    container.For<Base>().Inject(hidden);
+                    container.On<Base>(derived).Inject();
+                    container.On<Base>(hidden).Inject();
 
                     return new[] { before, derived.Value, hidden.Value };
                 }

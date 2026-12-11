@@ -17,7 +17,7 @@ public class AssistedIncrementalTests
             {
                 using var container = DependencyContainerFactory.Create(registrar =>
                     registrar.RegisterInstance(instance: "resolved"));
-                return container.For<Service>().Create().Value;
+                return container.Of<Service>().Create().Value;
             }
         }
         """;

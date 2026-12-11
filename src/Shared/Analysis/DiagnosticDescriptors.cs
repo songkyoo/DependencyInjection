@@ -135,7 +135,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor UnsupportedInjectionMethod = new(
         id: "MADI0015",
         title: "Injection method is not supported",
-        messageFormat: "Method '{0}' marked with Inject must be an ordinary, synchronous, non-generic instance method returning void.",
+        messageFormat: "Method '{0}' marked with Inject must be an ordinary, synchronous, non-generic instance method returning void, declared on a reference type.",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -153,7 +153,7 @@ internal static class DiagnosticDescriptors
     internal static readonly DiagnosticDescriptor InjectionEntryPointMismatch = new(
         id: "MADI0017",
         title: "Injection entry point does not match the selected member",
-        messageFormat: "Type '{0}' uses {1}; use '{2}' instead of '{3}'.",
+        messageFormat: "Type '{0}' uses {1}. Call '{2}' for that type.",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true

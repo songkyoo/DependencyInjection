@@ -56,7 +56,7 @@ public class OptionalConstructorInjectionTests
                     {
                         container.Resolve<Service>().Value,
                         container.Resolve<IView>().Value,
-                        container.For<Service>().Create().Value,
+                        container.Of<Service>().Create().Value,
                     };
                 }
             }
@@ -94,7 +94,7 @@ public class OptionalConstructorInjectionTests
                     {
                         container.Resolve<Service>().Value,
                         container.Resolve<IView>().Value,
-                        container.For<Service>().Create().Value,
+                        container.Of<Service>().Create().Value,
                         calls.ToString(),
                     };
                 }
@@ -128,7 +128,7 @@ public class OptionalConstructorInjectionTests
                         registrar.RegisterInstance(instance: 99);
                     });
 
-                    return container.For<Service>().Create().Value;
+                    return container.Of<Service>().Create().Value;
                 }
             }
             """
@@ -161,7 +161,7 @@ public class OptionalConstructorInjectionTests
                         registrar.RegisterTransient<Service<{{typeArgument}}>>());
 
                     return container.Resolve<Service<{{typeArgument}}>>().Value is null
-                        && container.For<Service<{{typeArgument}}>>().Create().Value is null;
+                        && container.Of<Service<{{typeArgument}}>>().Create().Value is null;
                 }
             }
             """
@@ -207,7 +207,7 @@ public class OptionalConstructorInjectionTests
                     return new[]
                     {
                         container.Resolve<Service>().Value,
-                        container.For<Service>().Create().Value,
+                        container.Of<Service>().Create().Value,
                         calls.ToString(),
                     };
                 }
@@ -241,7 +241,7 @@ public class OptionalConstructorInjectionTests
                     try { container.Resolve<Service>(); return false; }
                     catch (System.InvalidOperationException) { }
 
-                    try { container.For<Service>().Create(); return false; }
+                    try { container.Of<Service>().Create(); return false; }
                     catch (System.InvalidOperationException) { return true; }
                 }
             }
@@ -289,8 +289,8 @@ public class OptionalConstructorInjectionTests
 
                     return reference.Value is null && reference.Amount == 1.25M
                         && value.Value is null && value.Amount == 1.25M
-                        && container.For<Service<string>>().Create().Value is null
-                        && container.For<Service<int?>>().Create().Value is null;
+                        && container.Of<Service<string>>().Create().Value is null
+                        && container.Of<Service<int?>>().Create().Value is null;
                 }
             }
             """, additionalReferences: MetadataReference.CreateFromImage(external)
@@ -320,7 +320,7 @@ public class OptionalConstructorInjectionTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    try { container.For<Service<int>>().Create(); return false; }
+                    try { container.Of<Service<int>>().Create(); return false; }
                     catch (InvalidOperationException) { return true; }
                 }
             }
@@ -352,7 +352,7 @@ public class OptionalConstructorInjectionTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    try { container.For<Service>().Create(); return false; }
+                    try { container.Of<Service>().Create(); return false; }
                     catch (InvalidOperationException) { return true; }
                 }
             }
@@ -382,7 +382,7 @@ public class OptionalConstructorInjectionTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    try { container.For<Service>().Create(); return false; }
+                    try { container.Of<Service>().Create(); return false; }
                     catch (InvalidOperationException) { return true; }
                 }
             }
@@ -419,7 +419,7 @@ public class OptionalConstructorInjectionTests
                 {
                     using var container = DependencyContainerFactory.Create(_ => { });
 
-                    return container.For<Service>().Create(supplied: null).Matches;
+                    return container.Of<Service>().Create(supplied: null).Matches;
                 }
             }
             """
@@ -463,10 +463,10 @@ public class OptionalConstructorInjectionTests
                     try { container.Resolve<Service<{{secondArgument}}>>("second"); return false; }
                     catch (InvalidOperationException) { }
 
-                    try { container.For<Service<{{firstArgument}}>>().Create(); return false; }
+                    try { container.Of<Service<{{firstArgument}}>>().Create(); return false; }
                     catch (InvalidOperationException) { }
 
-                    try { container.For<Service<{{secondArgument}}>>().Create(); return false; }
+                    try { container.Of<Service<{{secondArgument}}>>().Create(); return false; }
                     catch (InvalidOperationException) { return true; }
                 }
             }
@@ -503,7 +503,7 @@ public class OptionalConstructorInjectionTests
                         registrar.RegisterTransient<Service>();
                     });
 
-                    return new[] { container.Resolve<Service>().Value, container.For<Service>().Create().Value };
+                    return new[] { container.Resolve<Service>().Value, container.Of<Service>().Create().Value };
                 }
             }
             """

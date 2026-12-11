@@ -39,7 +39,7 @@ public class AssistedDiagnosticTests
     [TestCase("[Inject] public Service([Assisted] ref int value) { }", "MADI0008")]
     [TestCase("[Inject] public Service([Assisted] dynamic value) { }", "MADI0002")]
     [TestCase("[Inject] public Service([Tag, Assisted] int value) { }", "MADI0013")]
-    public void InvalidExternalDeclaration_ShouldReportAtEachForUse(string constructor, string id)
+    public void InvalidExternalDeclaration_ShouldReportAtEachEntryPointUse(string constructor, string id)
     {
         var external = EmitAssembly(CreateCompilation(
             $$"""
@@ -59,8 +59,8 @@ public class AssistedDiagnosticTests
             {
                 public void Configure(IDependencyResolver resolver)
                 {
-                    resolver.For<Service>();
-                    resolver.For<Service>();
+                    resolver.Of<Service>();
+                    resolver.Of<Service>();
                 }
             }
             """;
@@ -98,7 +98,7 @@ public class AssistedDiagnosticTests
                 public void Configure(IDependencyRegistrar registrar, IDependencyResolver resolver)
                 {
                     registrar.RegisterTransient<Service>();
-                    resolver.For<Service>();
+                    resolver.Of<Service>();
                 }
             }
             """

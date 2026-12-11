@@ -169,10 +169,10 @@ public class TagValueAccessibilityTests
                 {
                     registrar.RegisterTransient<Service>();
                     registrar.RegisterSingleton<object, Service>();
-                    resolver.For<Service>();
-                    resolver.For<Service>();
+                    resolver.Of<Service>();
+                    resolver.Of<Service>();
                     registrar.RegisterTransient<Valid>();
-                    resolver.For<Valid>().Create();
+                    resolver.Of<Valid>().Create();
                 }
             }
             """

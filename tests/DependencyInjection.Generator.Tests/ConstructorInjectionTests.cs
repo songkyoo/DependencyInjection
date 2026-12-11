@@ -74,7 +74,7 @@ public class ConstructorInjectionTests
 
                 return new[]
                 {
-                    container.For<Service<int>>().Create().Value,
+                    container.Of<Service<int>>().Create().Value,
                     container.Resolve<Service<int>>().Value,
                     container.Resolve<IService>("interface").Value,
                     calls.ToString(),

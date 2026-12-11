@@ -105,7 +105,7 @@ public class ConstructorIncrementalTests
                 {
                     container.Resolve<Service>().Value,
                     ((Service)container.Resolve<object>("object")).Value,
-                    container.For<Service>().Create().Value,
+                    container.Of<Service>().Create().Value,
                 };
             }
         }
@@ -159,7 +159,7 @@ public class ConstructorIncrementalTests
                 public void Configure(IDependencyRegistrar registrar, IDependencyResolver resolver)
                 {
                     registrar.RegisterTransient<Invalid>();
-                    resolver.For<Invalid>();
+                    resolver.Of<Invalid>();
                 }
             }
             """;

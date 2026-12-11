@@ -6,12 +6,12 @@ namespace Macaron.DependencyInjection.Generator.Tests;
 
 public class MethodInjectionDiagnosticTests
 {
-    [TestCase("resolver.For<Service>().Create();", "Create")]
-    [TestCase("var context = resolver.For<Service>(); context.Create();", "Create")]
-    [TestCase("System.Func<Service> create = resolver.For<Service>().Create;", "Create")]
-    public void MethodPathWithCreate_ShouldDiagnoseEntryPointWithoutGeneratingConstructor(string call, string locationText)
+    [TestCase("resolver.Of<Service>().Create();")]
+    [TestCase("var context = resolver.Of<Service>(); context.Create();")]
+    [TestCase("System.Func<CreationContext<Service>> of = resolver.Of<Service>;")]
+    public void OfOnMethodInjectedType_ShouldDiagnoseCallWithoutGeneratingAnExtension(string call)
     {
-        var (compilation, sources, diagnostics) = GenerateWithDiagnostics(
+        var (_, sources, diagnostics) = GenerateWithDiagnostics(
             $$"""
             using Macaron.DependencyInjection;
 
@@ -26,31 +26,28 @@ public class MethodInjectionDiagnosticTests
             }
             """
         );
+        var diagnostic = diagnostics.Single();
+        var locationText = diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
 
-        Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(["MADI0017"]));
-        Assert.That(
-            diagnostics.Single().Location.SourceTree!.GetText().ToString(diagnostics.Single().Location.SourceSpan),
-            Is.EqualTo(locationText)
-        );
-        Assert.That(
-            sources.Single(source => source.HintName.StartsWith("InjectionContextExtensions.")).SourceText.ToString(),
-            Does.Contain("void Inject(").And.Not.Contain(" Create(")
-        );
-        Assert.That(
-            compilation.GetDiagnostics().Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
-            Is.True
-        );
+        Assert.That(diagnostic.Id, Is.EqualTo("MADI0017"));
+        Assert.That(locationText, Is.EqualTo("Of"));
+        Assert.That(sources.Any(source => source.HintName.StartsWith("InjectionContextExtensions.")), Is.False);
     }
 
-    [TestCase("resolver.For<Service>().Inject(service);")]
-    [TestCase("var context = resolver.For<Service>(); context.Inject(service);")]
-    public void ConstructorPathWithInject_ShouldDiagnoseEntryPoint(string call)
+    [TestCase("resolver.On(service).Inject();")]
+    [TestCase("var context = resolver.On(service); context.Inject();")]
+    public void OnWithoutInjectionMethod_ShouldDiagnoseCallWithoutSelectingConstructor(string call)
     {
         var (_, sources, diagnostics) = GenerateWithDiagnostics(
             $$"""
             using Macaron.DependencyInjection;
 
-            public class Service { }
+            public class Service
+            {
+                public Service() { }
+
+                public Service(int value) { }
+            }
 
             public class Configuration
             {
@@ -58,12 +55,12 @@ public class MethodInjectionDiagnosticTests
             }
             """
         );
+        var diagnostic = diagnostics.Single();
+        var locationText = diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
 
-        Assert.That(diagnostics.Select(diagnostic => diagnostic.Id), Is.EqualTo(["MADI0017"]));
-        Assert.That(
-            sources.Single(source => source.HintName.StartsWith("InjectionContextExtensions.")).SourceText.ToString(),
-            Does.Contain(" Create(").And.Not.Contain("void Inject(")
-        );
+        Assert.That(diagnostic.Id, Is.EqualTo("MADI0017"));
+        Assert.That(locationText, Is.EqualTo("On"));
+        Assert.That(sources.Any(source => source.HintName.StartsWith("InjectionContextExtensions.")), Is.False);
     }
 
     [TestCase("private")]
@@ -87,11 +84,11 @@ public class MethodInjectionDiagnosticTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver)
+                public void Configure(IDependencyResolver resolver, Service service, Valid valid)
                 {
-                    resolver.For<Service>();
-                    resolver.For<Service>();
-                    resolver.For<Valid>();
+                    resolver.On(service);
+                    resolver.On(service);
+                    resolver.On(valid);
                 }
             }
             """
@@ -102,10 +99,10 @@ public class MethodInjectionDiagnosticTests
         AssertCompiles(compilation);
     }
 
-    [TestCase("container.For<Service>().Inject(service);", "CS7036")]
-    [TestCase("container.For<Service>().Inject(service, 1, 2);", "CS1501")]
-    [TestCase("container.For<Service>().Inject(service, \"wrong\");", "CS1503")]
-    [TestCase("container.For<Service>().Inject(service, unknown: 1);", "CS1739")]
+    [TestCase("container.On(service).Inject();", "CS7036")]
+    [TestCase("container.On(service).Inject(1, 2);", "CS1501")]
+    [TestCase("container.On(service).Inject(\"wrong\");", "CS1503")]
+    [TestCase("container.On(service).Inject(unknown: 1);", "CS1739")]
     public void IncorrectAssistedArguments_ShouldRemainCompilerErrors(string call, string expectedId)
     {
         var (compilation, _, diagnostics) = GenerateWithDiagnostics(
@@ -134,28 +131,32 @@ public class MethodInjectionDiagnosticTests
         );
     }
 
-    [TestCase("container.For<State>().Inject(state);")]
-    [TestCase("container.For<State>().Inject(ref new State());")]
-    public void StructTargetWithoutWritableRef_ShouldRemainCompilerError(string call)
+    [TestCase("struct")]
+    [TestCase("readonly struct")]
+    public void StructOnCall_ShouldFailTheClassConstraint(string declaration)
     {
-        var (compilation, _, diagnostics) = GenerateWithDiagnostics(
+        var (compilation, sources, diagnostics) = GenerateWithDiagnostics(
             $$"""
             using Macaron.DependencyInjection;
 
-            public struct State
-            {
-                [Inject] public void Initialize() { }
-            }
+            public {{declaration}} State { }
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver container, State state) { {{call}} }
+                public void Configure(IDependencyResolver resolver, State state)
+                {
+                    resolver.On(state);
+                }
             }
             """
         );
+        var compilerErrors = compilation.GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Select(diagnostic => diagnostic.Id);
 
         Assert.That(diagnostics, Is.Empty);
-        Assert.That(compilation.GetDiagnostics().Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error), Is.True);
+        Assert.That(compilerErrors, Is.EqualTo(["CS0452"]));
+        Assert.That(sources.Any(source => source.HintName.StartsWith("InjectionContextExtensions.")), Is.False);
     }
 
     [Test]
@@ -178,7 +179,7 @@ public class MethodInjectionDiagnosticTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service>().Inject(new Service()); }
+                public void Configure(IDependencyResolver resolver) { resolver.On(new Service()).Inject(); }
             }
             """,
             additionalReferences: MetadataReference.CreateFromImage(external)
@@ -203,7 +204,7 @@ public class MethodInjectionDiagnosticTests
             }
             public class Configuration
             {
-                public int Configure(IDependencyResolver resolver) => resolver.For<Service>().Create();
+                public int Configure(IDependencyResolver resolver, Service service) => resolver.On(service).Create();
             }
             """
         );

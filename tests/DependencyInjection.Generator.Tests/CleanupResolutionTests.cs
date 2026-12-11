@@ -43,8 +43,8 @@ public class CleanupResolutionTests
         }
         """;
 
-    [TestCase("resolver.For<RequiredCreation>().Create();")]
-    [TestCase("resolver.For<RequiredInjection>().Inject(target);")]
+    [TestCase("resolver.Of<RequiredCreation>().Create();")]
+    [TestCase("resolver.On(target).Inject();")]
     public void GeneratedCall_ShouldRejectResolveDuringCleanup_BeforeCallingTarget(string statement)
     {
         var (compilation, _) = Generate(Types + "\n" +
@@ -88,8 +88,8 @@ public class CleanupResolutionTests
         Assert.That(Execute<bool>(compilation), Is.True);
     }
 
-    [TestCase("resolver.For<OptionalCreation>().Create();")]
-    [TestCase("resolver.For<OptionalInjection>().Inject(target);")]
+    [TestCase("resolver.Of<OptionalCreation>().Create();")]
+    [TestCase("resolver.On(target).Inject();")]
     public void GeneratedCall_ShouldAllowMissingOptionalDependencyDuringCleanup_WithoutResolve(string statement)
     {
         var (compilation, _) = Generate(Types + "\n" +

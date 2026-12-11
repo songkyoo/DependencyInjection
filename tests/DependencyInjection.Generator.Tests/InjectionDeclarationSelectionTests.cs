@@ -55,8 +55,8 @@ public class InjectionDeclarationSelectionTests
             {
                 public void Configure(IDependencyResolver resolver)
                 {
-                    resolver.For<Service>();
-                    resolver.For<Service>();
+                    resolver.Of<Service>();
+                    resolver.Of<Service>();
                 }
             }
             """,
@@ -98,7 +98,7 @@ public class InjectionDeclarationSelectionTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service>(); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }
             }
             """,
             additionalReferences: MetadataReference.CreateFromImage(external)
@@ -141,7 +141,7 @@ public class InjectionDeclarationSelectionTests
                         registrar.RegisterTransient<Service<int>>();
                     });
 
-                    return (container.Resolve<Service<int>>().Value, container.For<Service<int>>().Create().Value);
+                    return (container.Resolve<Service<int>>().Value, container.Of<Service<int>>().Create().Value);
                 }
             }
             """,

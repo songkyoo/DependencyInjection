@@ -41,7 +41,7 @@ public class NullableServiceTypeTests
 
                     return container.Contains<IService>()
                         && container.Resolve<IService?>()!.Value == "value"
-                        && container.For<Service>().Create().Value == "value";
+                        && container.Of<Service>().Create().Value == "value";
                 }
             }
             """

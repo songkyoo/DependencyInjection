@@ -65,11 +65,11 @@ public class ConstructorDiagnosticTests
                 {
                     registrar.RegisterTransient<{{target}}>();
                     registrar.RegisterScoped<object, {{target}}>();
-                    resolver.For<{{target}}>();
-                    resolver.For<{{target}}>();
+                    resolver.Of<{{target}}>();
+                    resolver.Of<{{target}}>();
 
                     registrar.RegisterTransient<Valid>();
-                    resolver.For<Valid>().Create();
+                    resolver.Of<Valid>().Create();
                 }
             }
             """;
@@ -87,7 +87,7 @@ public class ConstructorDiagnosticTests
         );
         Assert.That(
             diagnostics.Last().Location.SourceSpan.Start,
-            Is.EqualTo(source.LastIndexOf($"For<{target}>", StringComparison.Ordinal) + "For<".Length)
+            Is.EqualTo(source.LastIndexOf($"Of<{target}>", StringComparison.Ordinal) + "Of<".Length)
         );
         Assert.That(diagnostics.Select(diagnostic => diagnostic.GetMessage()), Is.All.Contains(target));
         Assert.That(sources.Count(source => source.HintName.StartsWith("InjectionContextExtensions.")), Is.EqualTo(1));
@@ -114,9 +114,9 @@ public class ConstructorDiagnosticTests
                 public void Configure(IDependencyRegistrar registrar, IDependencyResolver resolver)
                 {
                     registrar.RegisterTransient<Service>();
-                    resolver.For<Service>();
-                    resolver.For<Service>();
-                    resolver.For<Valid>().Create();
+                    resolver.Of<Service>();
+                    resolver.Of<Service>();
+                    resolver.Of<Valid>().Create();
                 }
             }
             """
@@ -141,7 +141,7 @@ public class ConstructorDiagnosticTests
                 {
                     registrar.RegisterTransient<{{target}}>();
                     registrar.RegisterTransient<object, {{target}}>();
-                    resolver.For<{{target}}>();
+                    resolver.Of<{{target}}>();
                 }
             }
             """
@@ -173,7 +173,7 @@ public class ConstructorDiagnosticTests
                 {
                     registrar.RegisterTransient<Service>();
                     registrar.RegisterTransient<object, Service>();
-                    resolver.For<Service>();
+                    resolver.Of<Service>();
                 }
             }
             """

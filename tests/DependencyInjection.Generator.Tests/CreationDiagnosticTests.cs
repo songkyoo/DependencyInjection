@@ -35,7 +35,7 @@ public class CreationDiagnosticTests
         }
         """;
 
-    private const string ForUse =
+    private const string OfUse =
         """
         using Macaron.DependencyInjection;
 
@@ -43,7 +43,7 @@ public class CreationDiagnosticTests
         {
             public void Configure(IDependencyResolver resolver)
             {
-                resolver.For<Service>();
+                resolver.Of<Service>();
             }
         }
         """;
@@ -59,7 +59,7 @@ public class CreationDiagnosticTests
     [TestCase("[Inject] public Service([Tag] ref int value) { }", "MADI0008")]
     [TestCase("[Inject] public Service([Tag] dynamic value) { }", "MADI0002")]
     [TestCase("[Inject] private Service() { }", "MADI0018")]
-    public void InvalidExternalConstructor_ShouldDiagnoseForLocation(string constructor, string id)
+    public void InvalidExternalConstructor_ShouldDiagnoseOfLocation(string constructor, string id)
     {
         var external = EmitAssembly(CreateCompilation(
             $$"""
@@ -78,7 +78,7 @@ public class CreationDiagnosticTests
 
             public class Configuration
             {
-                public void Configure(IDependencyResolver resolver) { resolver.For<Service>(); }
+                public void Configure(IDependencyResolver resolver) { resolver.Of<Service>(); }
             }
             """;
         var (compilation, sources, diagnostics) = GenerateWithDiagnostics(
@@ -99,7 +99,7 @@ public class CreationDiagnosticTests
     {
         var external = EmitAssembly(CreateCompilation(InternalConstructor, "External"));
         var (compilation, sources, diagnostics) = GenerateWithDiagnostics(
-            ForUse,
+            OfUse,
             additionalReferences: MetadataReference.CreateFromImage(external)
         );
 
@@ -123,7 +123,7 @@ public class CreationDiagnosticTests
                     using var container = DependencyContainerFactory.Create(registrar =>
                         registrar.RegisterInstance(instance: "expected", tag: "value"));
 
-                    return container.For<Service>().Create().Value;
+                    return container.Of<Service>().Create().Value;
                 }
             }
             """, additionalReferences: MetadataReference.CreateFromImage(external)
@@ -137,7 +137,7 @@ public class CreationDiagnosticTests
     {
         var external = EmitAssembly(CreateCompilation(InternalTag, "External"));
         var (compilation, sources, diagnostics) = GenerateWithDiagnostics(
-            ForUse,
+            OfUse,
             additionalReferences: MetadataReference.CreateFromImage(external)
         );
 
@@ -164,7 +164,7 @@ public class CreationDiagnosticTests
                     using var container = DependencyContainerFactory.Create(registrar =>
                         registrar.RegisterInstance(instance: 42, tag: Kind.Value));
 
-                    return container.For<Service>().Create().Value;
+                    return container.Of<Service>().Create().Value;
                 }
             }
             """, additionalReferences: MetadataReference.CreateFromImage(external)

@@ -35,7 +35,7 @@ internal static class CreationRenderer
 
         var parameters = definition.Parameters.Length == 0 ? "" : $", {definition.Parameters}";
 
-        source.AppendLine($"            this global::Macaron.DependencyInjection.InjectionContext<{factory.TypeName}> {definition.ContextName}{parameters})");
+        source.AppendLine($"            this global::Macaron.DependencyInjection.CreationContext<{factory.TypeName}> {definition.ContextName}{parameters})");
         source.AppendLine("        {");
         source.AppendLine($"            var {definition.ResolverName} = {definition.ContextName}.Resolver;");
 
