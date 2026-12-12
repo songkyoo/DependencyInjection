@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Macaron.DependencyInjection.Analysis;
 
+using static Macaron.DependencyInjection.Analysis.InjectionDiagnostics;
 using static Macaron.DependencyInjection.Generator.HintNameHelpers;
 using static Macaron.DependencyInjection.Generator.KeywordNameHelpers;
 using static Macaron.DependencyInjection.Analysis.InjectionParameterValidation;
@@ -182,15 +183,10 @@ internal static class ConstructionDiscovery
 
             if (request.Kind != GenerationRequestKind.Registration && request.Kind != expectedKind)
             {
-                diagnostics.Add(Diagnostic.Create(
-                    descriptor: DiagnosticDescriptors.InjectionEntryPointMismatch,
-                    location: name.Identifier.GetLocation(),
-                    messageArgs:
-                    [
-                        implementation.ToDisplayString(FullyQualifiedFormat),
-                        injectionMethod is null ? "constructor injection" : "method injection",
-                        injectionMethod is null ? "Of" : "On",
-                    ]
+                diagnostics.Add(CreateInjectionEntryPointMismatch(
+                    implementation,
+                    expectedKind,
+                    location: name.Identifier.GetLocation()
                 ));
                 continue;
             }
@@ -276,26 +272,15 @@ internal static class ConstructionDiscovery
     )
     {
         var implementation = request.Implementation;
-        var typeName = implementation.ToDisplayString(FullyQualifiedFormat);
 
         if (!IsClosed(implementation))
         {
-            return Error(CreateDiagnostic(
-                descriptor: DiagnosticDescriptors.ImplementationMustBeClosed,
-                request,
-                additionalLocations: implementation.Locations,
-                arguments: [typeName]
-            ));
+            return Error(CreateImplementationMustBeClosed(implementation, request.Location));
         }
 
         if (ContainsType(implementation, TypeKind.Dynamic))
         {
-            return Error(CreateDiagnostic(
-                descriptor: DiagnosticDescriptors.DynamicTypeNotSupported,
-                request,
-                additionalLocations: implementation.Locations,
-                arguments: [typeName, typeName, "automatic construction"]
-            ));
+            return Error(CreateDynamicTypeNotSupported(implementation, request.Location));
         }
 
         if (implementation is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named
@@ -304,22 +289,12 @@ internal static class ConstructionDiscovery
             || named.IsRefLikeType
         )
         {
-            return Error(CreateDiagnostic(
-                descriptor: DiagnosticDescriptors.InvalidImplementationType,
-                request,
-                additionalLocations: implementation.Locations,
-                arguments: [typeName]
-            ));
+            return Error(CreateInvalidImplementationType(implementation, request.Location));
         }
 
         if (!compilation.IsSymbolAccessibleWithin(implementation, within: compilation.Assembly))
         {
-            return Error(CreateDiagnostic(
-                descriptor: DiagnosticDescriptors.ImplementationNotAccessible,
-                request,
-                additionalLocations: implementation.Locations,
-                arguments: [typeName]
-            ));
+            return Error(CreateImplementationNotAccessible(implementation, request.Location));
         }
 
         return Ok(named);
@@ -429,7 +404,6 @@ internal static class ConstructionDiscovery
         Compilation compilation
     )
     {
-        var typeName = implementation.ToDisplayString(FullyQualifiedFormat);
         var constructors = implementation
             .InstanceConstructors
             .Where(constructor => compilation.IsSymbolAccessibleWithin(constructor, within: compilation.Assembly))
@@ -437,18 +411,8 @@ internal static class ConstructionDiscovery
 
         return constructors.Length switch
         {
-            0 => Error(CreateDiagnostic(
-                descriptor: DiagnosticDescriptors.NoAccessibleConstructor,
-                request,
-                additionalLocations: implementation.Locations,
-                arguments: [typeName]
-            )),
-            > 1 => Error(CreateDiagnostic(
-                descriptor: DiagnosticDescriptors.AmbiguousConstructors,
-                request,
-                additionalLocations: constructors.SelectMany(constructor => constructor.Locations),
-                arguments: [typeName]
-            )),
+            0 => Error(CreateNoAccessibleConstructor(implementation, request.Location)),
+            > 1 => Error(CreateAmbiguousConstructors(implementation, constructors, request.Location)),
             _ => Ok(constructors[0]),
         };
     }
@@ -481,21 +445,5 @@ internal static class ConstructionDiscovery
         }
 
         return named.TypeArguments.All(IsClosed);
-    }
-
-    private static Diagnostic CreateDiagnostic(
-        DiagnosticDescriptor descriptor,
-        ConstructionRequest request,
-        IEnumerable<Location> additionalLocations,
-        params object[] arguments
-    )
-    {
-        return Diagnostic.Create(
-            descriptor,
-            location: request.Location,
-            additionalLocations.Where(location => location.IsInSource),
-            properties: null,
-            messageArgs: arguments
-        );
     }
 }

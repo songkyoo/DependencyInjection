@@ -10,19 +10,8 @@ namespace Macaron.DependencyInjection.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DependencyInjectionAnalyzer : DiagnosticAnalyzer
 {
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(
-        DiagnosticDescriptors.DynamicTypeNotSupported,
-        DiagnosticDescriptors.MultipleInjectMembers,
-        DiagnosticDescriptors.UnsupportedParameter,
-        DiagnosticDescriptors.ArrayTagNotSupported,
-        DiagnosticDescriptors.RequiresInject,
-        DiagnosticDescriptors.TagValueTypeNotAccessible,
-        DiagnosticDescriptors.ConflictingParameterAttributes,
-        DiagnosticDescriptors.AssistedTypeCannotBeRegistered,
-        DiagnosticDescriptors.UnsupportedInjectionMethod,
-        DiagnosticDescriptors.MethodInjectedTypeCannotBeRegistered,
-        DiagnosticDescriptors.InjectionMemberNotAccessible
-    );
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
+        InjectionDiagnostics.AnalyzerSupportedDiagnostics;
 
     public override void Initialize(AnalysisContext context)
     {

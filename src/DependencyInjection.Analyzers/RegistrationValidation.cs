@@ -3,6 +3,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Macaron.DependencyInjection.Analysis;
 
+using static Macaron.DependencyInjection.Analysis.InjectionDiagnostics;
+
 namespace Macaron.DependencyInjection.Analyzers;
 
 internal static class RegistrationValidation
@@ -83,11 +85,9 @@ internal static class RegistrationValidation
             return diagnostics.ToImmutable();
         }
 
-        DiagnosticDescriptor? descriptor = null;
-
         if (member.MethodKind != MethodKind.Constructor)
         {
-            descriptor = DiagnosticDescriptors.MethodInjectedTypeCannotBeRegistered;
+            diagnostics.Add(CreateMethodInjectedTypeCannotBeRegistered(named, location));
         }
         else if (member.Parameters.Any(parameter => InjectionParameterValidation.FindAttribute(
             parameter,
@@ -95,18 +95,7 @@ internal static class RegistrationValidation
             metadataName: "AssistedAttribute"
         ) is not null))
         {
-            descriptor = DiagnosticDescriptors.AssistedTypeCannotBeRegistered;
-        }
-
-        if (descriptor is not null)
-        {
-            diagnostics.Add(Diagnostic.Create(
-                descriptor,
-                location,
-                additionalLocations: type.Locations.Where(location => location.IsInSource),
-                properties: null,
-                messageArgs: [type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)]
-            ));
+            diagnostics.Add(CreateAssistedTypeCannotBeRegistered(named, location));
         }
 
         return diagnostics.ToImmutable();

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Macaron.DependencyInjection.Analysis;
 
+using static Macaron.DependencyInjection.Analysis.InjectionDiagnostics;
 using static Macaron.DependencyInjection.Analysis.InjectionParameterValidation;
 
 namespace Macaron.DependencyInjection.Analyzers;
@@ -31,12 +32,7 @@ internal static class InjectionDeclarationValidation
         // 특성이 있는 매개변수는 AttributeSyntax 검사에서 각 오류를 독립적으로 보고한다.
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
-        diagnostics.AddRange(declaration.Diagnostics.Where(diagnostic =>
-        {
-            return diagnostic.Descriptor.Equals(DiagnosticDescriptors.MultipleInjectMembers)
-                || diagnostic.Descriptor.Equals(DiagnosticDescriptors.UnsupportedInjectionMethod)
-                || diagnostic.Descriptor.Equals(DiagnosticDescriptors.InjectionMemberNotAccessible);
-        }));
+        diagnostics.AddRange(declaration.Diagnostics.Where(IsInjectionMemberDiagnostic));
 
         foreach (var member in InjectionDeclarationAnalysis.GetAccessibleMembers(type, compilation))
         {

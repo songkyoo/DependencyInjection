@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
+using static Macaron.DependencyInjection.Analysis.InjectionDiagnostics;
 using static Macaron.DependencyInjection.Analysis.InjectionParameterValidation;
-using static Microsoft.CodeAnalysis.SymbolDisplayFormat;
 
 namespace Macaron.DependencyInjection.Analysis;
 
@@ -81,13 +81,7 @@ internal static class InjectionDeclarationAnalysis
                 .Select(location => location!)
                 .ToArray();
             var location = locations.LastOrDefault() ?? useLocation;
-            var diagnostic = Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.MultipleInjectMembers,
-                location,
-                additionalLocations: locations.Where(candidate => candidate.IsInSource && !candidate.Equals(location)),
-                properties: null,
-                messageArgs: [type.ToDisplayString(FullyQualifiedFormat)]
-            );
+            var diagnostic = CreateMultipleInjectMembers(type, location, attributeLocations: locations);
 
             return new InjectionDeclaration(
                 Member: null,
@@ -109,7 +103,7 @@ internal static class InjectionDeclarationAnalysis
 
             return new InjectionDeclaration(
                 Member: selected,
-                Diagnostics: ImmutableArray.Create(CreateUnsupportedMethodDiagnostic(selected, location)),
+                Diagnostics: ImmutableArray.Create(CreateUnsupportedInjectionMethod(selected, location)),
                 HasCompilerErrors: false
             );
         }
@@ -121,11 +115,7 @@ internal static class InjectionDeclarationAnalysis
                 .ApplicationSyntaxReference?
                 .GetSyntax(cancellationToken)
                 .GetLocation() ?? useLocation;
-            var diagnostic = Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.InjectionMemberNotAccessible,
-                location,
-                messageArgs: [selected.ToDisplayString()]
-            );
+            var diagnostic = CreateInjectionMemberNotAccessible(selected, location);
 
             return new InjectionDeclaration(
                 Member: selected,
@@ -176,19 +166,7 @@ internal static class InjectionDeclarationAnalysis
         {
             if (!compilation.IsSymbolAccessibleWithin(parameter.Type, compilation.Assembly))
             {
-                return Diagnostic.Create(
-                    descriptor: DiagnosticDescriptors.DependencyNotAccessible,
-                    location: useLocation,
-                    additionalLocations: parameter.Locations.Where(location => location.IsInSource),
-                    properties: null,
-                    messageArgs:
-                    [
-                        parameter.Type.ToDisplayString(FullyQualifiedFormat),
-                        parameter.Name,
-                        method.ContainingType.ToDisplayString(FullyQualifiedFormat),
-                        "method",
-                    ]
-                );
+                return CreateDependencyNotAccessible(parameter, method, location: useLocation);
             }
         }
 
@@ -215,15 +193,6 @@ internal static class InjectionDeclarationAnalysis
             return null;
         }
 
-        return CreateUnsupportedMethodDiagnostic(method, location);
-    }
-
-    private static Diagnostic CreateUnsupportedMethodDiagnostic(IMethodSymbol method, Location location)
-    {
-        return Diagnostic.Create(
-            descriptor: DiagnosticDescriptors.UnsupportedInjectionMethod,
-            location,
-            messageArgs: [method.ToDisplayString()]
-        );
+        return CreateUnsupportedInjectionMethod(method, location);
     }
 }

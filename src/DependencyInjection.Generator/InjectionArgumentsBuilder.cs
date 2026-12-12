@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
-using Macaron.DependencyInjection.Analysis;
 
+using static Macaron.DependencyInjection.Analysis.InjectionDiagnostics;
 using static Macaron.DependencyInjection.Analysis.InjectionParameterValidation;
 using static Macaron.DependencyInjection.Generator.KeywordNameHelpers;
 using static Macaron.DependencyInjection.Generator.HintNameHelpers;
@@ -63,19 +63,7 @@ internal sealed class InjectionArgumentsBuilder
 
             if (!_compilation.IsSymbolAccessibleWithin(parameterType, _compilation.Assembly))
             {
-                return Error(Diagnostic.Create(
-                    descriptor: DiagnosticDescriptors.DependencyNotAccessible,
-                    location: useLocation,
-                    additionalLocations: parameter.Locations.Where(location => location.IsInSource),
-                    properties: null,
-                    messageArgs:
-                    [
-                        parameterType.ToDisplayString(FullyQualifiedFormat),
-                        parameter.Name,
-                        _member.ContainingType.ToDisplayString(FullyQualifiedFormat),
-                        _member.MethodKind == MethodKind.Constructor ? "constructor" : "method",
-                    ]
-                ));
+                return Error(CreateDependencyNotAccessible(parameter, _member, location: useLocation));
             }
 
             if (assisted is not null)

@@ -1,8 +1,9 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+using static Macaron.DependencyInjection.Analysis.InjectionDiagnostics;
 using static Microsoft.CodeAnalysis.MethodKind;
-using static Microsoft.CodeAnalysis.SymbolDisplayFormat;
 
 namespace Macaron.DependencyInjection.Analysis;
 
@@ -70,7 +71,7 @@ internal static class InjectionParameterValidation
         }
         else if (FindAttribute(parameter, compilation, metadataName: "TagAttribute") is not null)
         {
-            Add(CreateConflictDiagnostic(parameter, syntax.GetLocation()));
+            Add(CreateConflictingParameterAttributes(parameter, syntax.GetLocation()));
         }
 
         Add(injectRequirement);
@@ -153,7 +154,7 @@ internal static class InjectionParameterValidation
 
             if (tag is not null && assisted is not null)
             {
-                return CreateConflictDiagnostic(parameter, attributeLocation);
+                return CreateConflictingParameterAttributes(parameter, attributeLocation);
             }
 
             var valueLocation = attributeSyntax?
@@ -184,32 +185,15 @@ internal static class InjectionParameterValidation
     )
     {
         var type = parameter.Type;
-        var memberName = parameter.ContainingSymbol.ToDisplayString();
 
         if (ContainsType(type, TypeKind.Dynamic))
         {
-            return Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.DynamicTypeNotSupported,
-                location,
-                additionalLocations: additionalLocations?.Where(location => location.IsInSource),
-                properties: null,
-                messageArgs: [
-                    type.ToDisplayString(FullyQualifiedFormat),
-                    memberName,
-                    $"{attributeName} parameter '{parameter.Name}'"
-                ]
-            );
+            return CreateDynamicTypeNotSupported(parameter, attributeName, location, additionalLocations);
         }
 
         if (parameter.RefKind is not (RefKind.None or RefKind.In) || !IsSupportedType(type))
         {
-            return Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.UnsupportedParameter,
-                location,
-                additionalLocations: additionalLocations?.Where(location => location.IsInSource),
-                properties: null,
-                messageArgs: [parameter.Name, memberName, parameter.ToDisplayString(), attributeName]
-            );
+            return CreateUnsupportedParameter(parameter, attributeName, location, additionalLocations);
         }
 
         return null;
@@ -270,15 +254,6 @@ internal static class InjectionParameterValidation
         return named.TypeArguments.All(IsSupportedType);
     }
 
-    private static Diagnostic CreateConflictDiagnostic(IParameterSymbol parameter, Location location)
-    {
-        return Diagnostic.Create(
-            descriptor: DiagnosticDescriptors.ConflictingParameterAttributes,
-            location,
-            messageArgs: [parameter.Name, parameter.ContainingSymbol.ToDisplayString()]
-        );
-    }
-
     private static Diagnostic? ValidateInjectRequirement(
         IParameterSymbol parameter,
         Compilation compilation,
@@ -296,17 +271,7 @@ internal static class InjectionParameterValidation
             return null;
         }
 
-        return Diagnostic.Create(
-            descriptor: DiagnosticDescriptors.RequiresInject,
-            location,
-            messageArgs:
-            [
-                parameter.Name,
-                member.ToDisplayString(),
-                attributeName,
-                member.MethodKind == Constructor ? "Constructor" : "Method",
-            ]
-        );
+        return CreateRequiresInject(parameter, member, attributeName, location);
     }
 
     internal static bool HasAssistedConstructor(ITypeSymbol type, Compilation compilation)

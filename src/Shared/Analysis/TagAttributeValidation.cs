@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-using static Microsoft.CodeAnalysis.SymbolDisplayFormat;
+using static Macaron.DependencyInjection.Analysis.InjectionDiagnostics;
 
 namespace Macaron.DependencyInjection.Analysis;
 
@@ -15,11 +15,7 @@ internal static class TagAttributeValidation
     {
         if (HasArrayValue(tag))
         {
-            return Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.ArrayTagNotSupported,
-                location,
-                messageArgs: [parameter.Name, parameter.ContainingSymbol.ToDisplayString()]
-            );
+            return CreateArrayTagNotSupported(parameter, location);
         }
 
         return ValidateValueAccessibility(tag, parameter, compilation, location);
@@ -50,15 +46,7 @@ internal static class TagAttributeValidation
             return null;
         }
 
-        return Diagnostic.Create(
-            descriptor: DiagnosticDescriptors.TagValueTypeNotAccessible,
-            location,
-            messageArgs: [
-                valueType.ToDisplayString(FullyQualifiedFormat),
-                parameter.Name,
-                parameter.ContainingSymbol.ToDisplayString()
-            ]
-        );
+        return CreateTagValueTypeNotAccessible(valueType, parameter, location);
     }
 
     private static bool HasArrayValue(AttributeData? attribute)
