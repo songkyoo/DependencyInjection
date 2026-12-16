@@ -1,0 +1,7 @@
+{
+  "name": "Macaron.DependencyInjection.Unity.Editor",
+  "references": ["Macaron.DependencyInjection.Unity"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "autoReferenced": false
+}

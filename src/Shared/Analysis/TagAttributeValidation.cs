@@ -13,26 +13,28 @@ internal static class TagAttributeValidation
         Location location
     )
     {
-        if (HasArrayValue(tag))
+        if (tag?.ConstructorArguments.Length != 1)
+        {
+            return null;
+        }
+
+        var value = tag.ConstructorArguments[0];
+
+        if (value.Kind == TypedConstantKind.Array)
         {
             return CreateArrayTagNotSupported(parameter, location);
         }
 
-        return ValidateValueAccessibility(tag, parameter, compilation, location);
+        return value.IsNull ? null : ValidateValueAccessibility(value, parameter, compilation, location);
     }
 
     private static Diagnostic? ValidateValueAccessibility(
-        AttributeData? tag,
+        TypedConstant value,
         IParameterSymbol parameter,
         Compilation compilation,
         Location location
     )
     {
-        if (tag is not { ConstructorArguments: [{ IsNull: false } value] })
-        {
-            return null;
-        }
-
         // 원래 상수의 선언 위치가 아니라 생성 코드가 참조할 최종 값의 타입을 검사한다.
         var valueType = value.Kind switch
         {
@@ -47,10 +49,5 @@ internal static class TagAttributeValidation
         }
 
         return CreateTagValueTypeNotAccessible(valueType, parameter, location);
-    }
-
-    private static bool HasArrayValue(AttributeData? attribute)
-    {
-        return attribute is { ConstructorArguments: [{ Kind: TypedConstantKind.Array }] };
     }
 }

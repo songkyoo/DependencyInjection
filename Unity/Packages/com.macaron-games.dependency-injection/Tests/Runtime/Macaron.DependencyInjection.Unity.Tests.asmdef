@@ -1,0 +1,16 @@
+{
+  "name": "Macaron.DependencyInjection.Unity.Tests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Macaron.DependencyInjection.Unity"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Macaron.DependencyInjection.dll",
+    "System.Collections.Immutable.dll"
+  ],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "autoReferenced": false
+}

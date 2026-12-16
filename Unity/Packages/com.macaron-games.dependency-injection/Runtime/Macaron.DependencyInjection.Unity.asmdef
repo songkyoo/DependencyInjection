@@ -1,0 +1,9 @@
+{
+  "name": "Macaron.DependencyInjection.Unity",
+  "rootNamespace": "Macaron.DependencyInjection",
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Macaron.DependencyInjection.dll",
+    "System.Collections.Immutable.dll"
+  ]
+}

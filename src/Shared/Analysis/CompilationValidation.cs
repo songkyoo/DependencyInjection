@@ -63,6 +63,7 @@ internal static class CompilationValidation
     }
 
     internal static bool HasErrorDiagnostics(
+        GenerationApiSelection api,
         SemanticModel semanticModel,
         SyntaxNode node,
         CancellationToken cancellationToken
@@ -99,14 +100,13 @@ internal static class CompilationValidation
                     _ => null,
                 };
 
-                if (access is not { Name.Identifier.ValueText: "Create" or "Inject" })
+                if (access is null
+                    || api.GetContextMetadataName(access.Name.Identifier.ValueText) is not { } contextMetadataName
+                )
                 {
                     continue;
                 }
 
-                var contextMetadataName = access.Name.Identifier.ValueText == "Create"
-                    ? "Macaron.DependencyInjection.CreationContext`1"
-                    : "Macaron.DependencyInjection.InjectionContext`1";
                 var contextType = semanticModel.Compilation.GetTypeByMetadataName(contextMetadataName);
 
                 if (semanticModel.GetTypeInfo(access.Expression, cancellationToken).Type is INamedTypeSymbol receiver

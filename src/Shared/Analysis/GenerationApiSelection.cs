@@ -4,13 +4,17 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Macaron.DependencyInjection.Analysis;
 
-internal static class GenerationApiSelection
+internal class GenerationApiSelection
 {
-    internal static bool IsCandidate(SimpleNameSyntax name)
+    internal virtual bool IsCandidate(SimpleNameSyntax name)
+    {
+        return name.Identifier.ValueText == "On" || IsConstructorCandidate(name);
+    }
+
+    internal static bool IsConstructorCandidate(SimpleNameSyntax name)
     {
         return name.Identifier.ValueText
             is "Of"
-            or "On"
             or "Register"
             or "RegisterTransient"
             or "RegisterScoped"
@@ -66,7 +70,7 @@ internal static class GenerationApiSelection
         #endregion
     }
 
-    internal static GenerationRequestKind GetRequestKind(IMethodSymbol method, Compilation compilation)
+    internal virtual GenerationRequestKind GetRequestKind(IMethodSymbol method, Compilation compilation)
     {
         var definition = (method.ReducedFrom ?? method).OriginalDefinition;
 
@@ -154,5 +158,26 @@ internal static class GenerationApiSelection
             && comparer.Equals(callback.TypeArguments[0], definition.TypeParameters[0])
             ? GenerationRequestKind.Registration
             : GenerationRequestKind.None;
+    }
+
+    internal virtual string? GetContextMetadataName(string methodName)
+    {
+        return methodName switch
+        {
+            "Create" => "Macaron.DependencyInjection.CreationContext`1",
+            "Inject" => "Macaron.DependencyInjection.InjectionContext`1",
+            _ => null,
+        };
+    }
+
+    internal virtual Diagnostic? ValidateTarget(
+        GenerationRequestKind kind,
+        INamedTypeSymbol type,
+        bool hasInjectionMethod,
+        Compilation compilation,
+        Location location
+    )
+    {
+        return null;
     }
 }

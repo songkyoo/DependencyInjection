@@ -22,6 +22,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
     <PackageReference Include="PolySharp" Version="1.16.0" PrivateAssets="all" />
+    <Compile Include="../Shared/Analyzers/*.cs" Link="Analyzers/%(Filename)%(Extension)" />
     <Compile Include="../Shared/Analysis/*.cs" Link="Analysis/%(Filename)%(Extension)" />
   </ItemGroup>
 

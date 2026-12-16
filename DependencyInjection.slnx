@@ -3,10 +3,13 @@
     <Project Path="src/DependencyInjection/DependencyInjection.csproj" />
     <Project Path="src/DependencyInjection.Analyzers/DependencyInjection.Analyzers.csproj" />
     <Project Path="src/DependencyInjection.Generator/DependencyInjection.Generator.csproj" />
+    <Project Path="src/DependencyInjection.Unity.Analyzers/DependencyInjection.Unity.Analyzers.csproj" />
+    <Project Path="src/DependencyInjection.Unity.Generator/DependencyInjection.Unity.Generator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DependencyInjection.Tests/DependencyInjection.Tests.csproj" />
     <Project Path="tests/DependencyInjection.Analyzers.Tests/DependencyInjection.Analyzers.Tests.csproj" />
     <Project Path="tests/DependencyInjection.Generator.Tests/DependencyInjection.Generator.Tests.csproj" />
+    <Project Path="tests/DependencyInjection.Unity.Tests/DependencyInjection.Unity.Tests.csproj" />
   </Folder>
 </Solution>

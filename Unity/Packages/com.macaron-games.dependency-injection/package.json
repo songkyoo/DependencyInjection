@@ -1,0 +1,12 @@
+{
+  "author": {
+    "name": "Gyu Song",
+    "url": "https://github.com/songkyoo"
+  },
+  "displayName": "Dependency Injection",
+  "license": "Unlicense",
+  "licensesUrl": "https://unlicense.org/",
+  "name": "com.macaron-games.dependency-injection",
+  "unity": "6000.0",
+  "version": "1.5.1"
+}

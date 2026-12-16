@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 672bd0663d434dbdb133ab34ebf47663
+labels:
+- RoslynAnalyzer
+PluginImporter:
+  serializedVersion: 3
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+    Any:
+      enabled: 0
+      settings: {}
+    Editor:
+      enabled: 0
+      settings: {}
