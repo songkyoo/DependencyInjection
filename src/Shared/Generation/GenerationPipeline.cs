@@ -299,7 +299,8 @@ internal sealed class GenerationPipeline(GenerationApiSelection api)
         bool prepareDependencies,
         Func<InjectionDefinition, (string HintName, string Source)> render,
         string trackingName,
-        bool supportsChaining = false
+        bool supportsChaining = false,
+        (string HintName, string Source)? sharedSource = null
     )
     {
         var candidates = context.SyntaxProvider.CreateSyntaxProvider(
@@ -324,15 +325,25 @@ internal sealed class GenerationPipeline(GenerationApiSelection api)
             .Select((definition, _) => render(definition))
             .WithTrackingName(trackingName);
 
-        context.RegisterSourceOutput(
-            source: sources,
-            action: static (output, method) =>
-            {
-                output.AddSource(method.HintName, SourceText.From(method.Source, Encoding.UTF8));
-            }
-        );
+        if (sharedSource is { } shared)
+        {
+            var helpers = generation
+                .Where(static result => !result.Injections.IsEmpty)
+                .Select((_, _) => shared);
 
+            context.RegisterSourceOutput(helpers, AddSource);
+            compilations = WithSources(compilations, helpers);
+        }
+
+        context.RegisterSourceOutput(sources, AddSource);
         return WithSources(compilations, sources);
+
+        #region Local Functions
+        static void AddSource(SourceProductionContext output, (string HintName, string Source) source)
+        {
+            output.AddSource(source.HintName, SourceText.From(source.Source, Encoding.UTF8));
+        }
+        #endregion
     }
 
     // 뒤따르는 호출은 앞 단계의 반환 타입을 추론해야 하므로 분석용 컴파일에도 선언을 넣는다.

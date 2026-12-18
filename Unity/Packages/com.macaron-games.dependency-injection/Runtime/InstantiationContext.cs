@@ -1,13 +1,12 @@
 #nullable enable
 
 using System;
-using System.ComponentModel;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace Macaron.DependencyInjection
 {
-    public readonly struct InstantiationContext<T> where T : UnityEngine.Component
+    public readonly struct InstantiationContext<T> : IInstantiationContext<T> where T : Component
     {
         private readonly IDependencyResolver _resolver;
         private readonly T _original;
@@ -33,15 +32,13 @@ namespace Macaron.DependencyInjection
             _rotation = rotation;
         }
 
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public IDependencyResolver Prepare()
+        IDependencyResolver IInstantiationContext<T>.Prepare()
         {
             ValidateParent();
             return _resolver;
         }
 
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public PendingInstantiation<T> BeginInstantiation()
+        PendingInstantiation<T> IInstantiationContext<T>.BeginInstantiation()
         {
             // 의존성을 조회하는 동안 사용자 팩토리가 원본이나 부모의 상태를 바꿀 수 있다.
             ValidateParent();

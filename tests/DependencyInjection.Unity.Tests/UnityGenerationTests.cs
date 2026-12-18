@@ -8,6 +8,33 @@ namespace Macaron.DependencyInjection.Unity.Tests;
 
 public class UnityGenerationTests
 {
+    [TestCase("Prepare")]
+    [TestCase("BeginInstantiation")]
+    public void InstantiationContext_ShouldRejectDirectCallsToInterfaceMethods(string method)
+    {
+        var input = Consumer(
+            $$"""
+            using Macaron.DependencyInjection;
+            using UnityEngine;
+
+            public class Usage
+            {
+                public void Run(InstantiationContext<Component> context)
+                {
+                    context.{{method}}();
+                }
+            }
+            """
+        );
+
+        var errors = input.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var error = errors.Single();
+        var member = error.Location.SourceTree!.GetText().ToString(error.Location.SourceSpan);
+
+        Assert.That(error.Id, Is.EqualTo("CS1061"));
+        Assert.That(member, Is.EqualTo(method));
+    }
+
     [Test]
     public void Instantiate_ShouldUseLfForGeneratedSource()
     {
@@ -83,10 +110,13 @@ public class UnityGenerationTests
         AssertCompiles(output);
         Assert.That(code, Does.Contain("private static readonly object"));
         Assert.That(injection.SourceText.ToString(), Does.Contain("private static readonly object"));
-        var resolve = code.IndexOf(".Resolve<", StringComparison.Ordinal);
-        var clone = code.IndexOf(".BeginInstantiation()", StringComparison.Ordinal);
 
-        Assert.That(resolve, Is.GreaterThan(0));
+        var prepare = code.IndexOf(".Prepare(ref ", StringComparison.Ordinal);
+        var resolve = code.IndexOf(".Resolve<", StringComparison.Ordinal);
+        var clone = code.IndexOf(".BeginInstantiation(ref ", StringComparison.Ordinal);
+
+        Assert.That(prepare, Is.GreaterThan(0));
+        Assert.That(prepare, Is.LessThan(resolve));
         Assert.That(resolve, Is.LessThan(clone));
     }
 
@@ -329,9 +359,14 @@ public class UnityGenerationTests
 
         var (output, sources) = Generate(input);
         var methods = sources.Where(source => source.HintName.StartsWith("InstantiationContextExtensions."));
+        var helper = sources.Single(source => source.HintName.StartsWith("InstantiationContextAccess."));
+        var code = helper.SourceText.ToString();
 
         AssertCompiles(output);
         Assert.That(methods.Count(), Is.EqualTo(3));
+        Assert.That(code, Does.Contain("private static class ContextAccess<T>"));
+        Assert.That(code, Does.Contain("where TContext : struct, global::Macaron.DependencyInjection.IInstantiationContext<T>"));
+        Assert.That(code, Does.Not.Contain("\r").And.EndWith("\n"));
     }
 
     [Test]

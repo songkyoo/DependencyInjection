@@ -17,7 +17,8 @@ public sealed class UnityDependencyInjectionGenerator : IIncrementalGenerator
             prepareDependencies: true,
             render: InstantiationRenderer.Render,
             trackingName: "InstantiationSource",
-            supportsChaining: true
+            supportsChaining: true,
+            sharedSource: InstantiationRenderer.RenderContextAccess()
         );
 
         pipeline.RegisterInjections(context, instantiations);
