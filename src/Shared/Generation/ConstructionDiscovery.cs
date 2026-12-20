@@ -316,7 +316,7 @@ internal sealed class ConstructionDiscovery(GenerationApiSelection api)
                 .ToDisplayString(signatureFormat),
             MethodName: EscapeName(method.Name),
             Parameters: arguments.Value.AssistedParameters,
-            Arguments: arguments.Value.Arguments,
+            ArgumentList: arguments.Value.ArgumentList,
             DependencyStatements: arguments.Value.DependencyStatements,
             TagFields: arguments.Value.TagFields,
             ContextName: contextName,
@@ -363,7 +363,7 @@ internal sealed class ConstructionDiscovery(GenerationApiSelection api)
             .WithNullableAnnotation(NullableAnnotation.NotAnnotated)
             .ToDisplayString(AssistedParameterRenderer.SignatureTypeFormat);
 
-        var creationExpression = $"new {constructedTypeName}({preparedArguments.Arguments})";
+        var creationExpression = $"new {constructedTypeName}{preparedArguments.ArgumentList}";
         var factory = new FactoryDefinition(
             TypeName: signatureTypeName,
             CreationExpression: creationExpression,

@@ -17,5 +17,39 @@ internal sealed class SourceBuilder
         }
     }
 
+    internal void AppendIndented(string text, int indentLevel)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        foreach (var line in text.Split('\n'))
+        {
+            _source.Append(' ', indentLevel * 4);
+            AppendLine(line);
+        }
+    }
+
+    internal void AppendTagFields(string fields)
+    {
+        if (fields.Length == 0)
+        {
+            return;
+        }
+
+        AppendIndented(fields, indentLevel: 2);
+        AppendLine();
+    }
+
+    internal void AppendContextParameters(string receiver, string assistedParameters)
+    {
+        var separator = assistedParameters.Length == 0 ? "" : ",";
+
+        AppendLine($"            {receiver}{separator}");
+        AppendIndented(assistedParameters, indentLevel: 3);
+        AppendLine("        )");
+    }
+
     public override string ToString() => _source.ToString();
 }

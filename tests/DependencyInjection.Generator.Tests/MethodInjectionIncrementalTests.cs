@@ -52,6 +52,15 @@ public class MethodInjectionIncrementalTests
         }
         """;
 
+    private const string ChangedDependencyName =
+        """
+        [Inject]
+        public void Initialize([Tag("first")] string message = "fallback", [Assisted] int count = 1)
+        {
+            Value = $"{message}|{count}";
+        }
+        """;
+
     private const string ChangedParameterName =
         """
         [Inject]
@@ -233,6 +242,7 @@ public class MethodInjectionIncrementalTests
     [TestCase(ChangedDependencyDefault, "updated|1", "int count = 1")]
     [TestCase(ChangedAssistedDefault, "fallback|2", "int count = 2")]
     [TestCase(ChangedMethodName, "fallback|1", ".Update(")]
+    [TestCase(ChangedDependencyName, "fallback|1", "/* message */")]
     [TestCase(ChangedParameterName, "fallback|1", "int increment = 1")]
     [TestCase(ChangedParameterType, "fallback|1", "long count = 1")]
     [TestCase(ChangedRefKind, "fallback|1", "in int count = 1")]

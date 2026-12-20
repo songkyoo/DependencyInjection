@@ -42,7 +42,7 @@ internal static class DependencyArgumentRenderer
 
         // 두 분기를 원래 매개변수 타입으로 맞춰 값/in 생성자의 오버로드 선택을 보존한다.
         return $"{resolverName}.Contains<{serviceTypeName}>({tagArguments})"
-            + $" ? ({parameterTypeName}){resolveExpression}"
-            + $" : ({parameterTypeName}){fallback}";
+            + $"\n    ? ({parameterTypeName}){resolveExpression}"
+            + $"\n    : ({parameterTypeName}){fallback}";
     }
 }

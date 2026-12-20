@@ -19,19 +19,31 @@ internal static class FactoriesRenderer
             "        private static readonly global::System.Collections.Frozen.FrozenDictionary<global::System.Type, global::System.Delegate> _factories;",
             "",
             "        static Factories()",
-            "        {"
+            "        {",
+            "            var factories = new global::System.Collections.Generic.Dictionary<global::System.Type, global::System.Delegate>(",
+            $"                capacity: {definitions.Length}",
+            "            );",
+            ""
         );
-        source.AppendLine($"            var factories = new global::System.Collections.Generic.Dictionary<global::System.Type, global::System.Delegate>(capacity: {definitions.Length});");
 
         for (var i = 0; i < definitions.Length; i++)
         {
             var typeName = definitions[i].TypeName;
 
-            source.AppendLine($"            factories.Add(typeof({typeName}), (global::Macaron.DependencyInjection.DependencyFactory<{typeName}>)Create{i});");
+            source.AppendLines(
+                "            factories.Add(",
+                $"                typeof({typeName}),",
+                $"                (global::Macaron.DependencyInjection.DependencyFactory<{typeName}>)Create{i}",
+                "            );"
+            );
+        }
+
+        if (definitions.Length > 0)
+        {
+            source.AppendLine();
         }
 
         source.AppendLines(
-            "",
             "            _factories = global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(factories);",
             "        }",
             "",
@@ -47,31 +59,22 @@ internal static class FactoriesRenderer
             var factory = definitions[i];
 
             source.AppendLine();
-
-            if (factory.TagFields.Length > 0)
-            {
-                foreach (var field in factory.TagFields.Split('\n'))
-                {
-                    source.AppendLine($"        {field}");
-                }
-
-                source.AppendLine();
-            }
-
-            source.AppendLine($"        private static {factory.TypeName} Create{i}(");
-            source.AppendLine("            global::Macaron.DependencyInjection.IDependencyResolver resolver,");
-            source.AppendLine("            ref global::Macaron.DependencyInjection.CleanupCollector collector)");
-            source.AppendLine("        {");
+            source.AppendTagFields(factory.TagFields);
+            source.AppendLines(
+                $"        private static {factory.TypeName} Create{i}(",
+                "            global::Macaron.DependencyInjection.IDependencyResolver resolver,",
+                "            ref global::Macaron.DependencyInjection.CleanupCollector collector",
+                "        )",
+                "        {"
+            );
 
             if (factory.DependencyStatements.Length > 0)
             {
-                foreach (var statement in factory.DependencyStatements.Split('\n'))
-                {
-                    source.AppendLine($"            {statement}");
-                }
+                source.AppendIndented(factory.DependencyStatements, indentLevel: 3);
+                source.AppendLine();
             }
 
-            source.AppendLine($"            return {factory.CreationExpression};");
+            source.AppendIndented($"return {factory.CreationExpression};", indentLevel: 3);
             source.AppendLine("        }");
         }
 

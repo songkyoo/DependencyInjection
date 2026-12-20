@@ -22,11 +22,15 @@ internal static class InstantiationRenderer
             "    {",
             "        private static class ContextAccess<T> where T : global::UnityEngine.Component",
             "        {",
-            "            internal static global::Macaron.DependencyInjection.IDependencyResolver Prepare<TContext>(ref TContext context)",
+            "            internal static global::Macaron.DependencyInjection.IDependencyResolver Prepare<TContext>(",
+            "                ref TContext context",
+            "            )",
             "                where TContext : struct, global::Macaron.DependencyInjection.IInstantiationContext<T>",
             "                => context.Prepare();",
             "",
-            "            internal static global::Macaron.DependencyInjection.PendingInstantiation<T> BeginInstantiation<TContext>(ref TContext context)",
+            "            internal static global::Macaron.DependencyInjection.PendingInstantiation<T> BeginInstantiation<TContext>(",
+            "                ref TContext context",
+            "            )",
             "                where TContext : struct, global::Macaron.DependencyInjection.IInstantiationContext<T>",
             "                => context.BeginInstantiation();",
             "        }",
@@ -43,7 +47,6 @@ internal static class InstantiationRenderer
         var type = definition.ContextTypeName;
         var context = definition.ContextName;
         var pending = definition.ResultName;
-        var parameters = definition.Parameters.Length == 0 ? "" : $", {definition.Parameters}";
         var source = new SourceBuilder();
 
         source.AppendLines(
@@ -56,42 +59,34 @@ internal static class InstantiationRenderer
             "    {"
         );
 
-        if (definition.TagFields.Length > 0)
-        {
-            foreach (var field in definition.TagFields.Split('\n'))
-            {
-                source.AppendLine($"        {field}");
-            }
-
-            source.AppendLine();
-        }
-
-        source.AppendLines(
-            $"        internal static {type} Instantiate(",
-            $"            this global::Macaron.DependencyInjection.InstantiationContext<{type}> {context}{parameters})",
-            "        {",
-            $"            var {definition.ResolverName} = ContextAccess<{type}>.Prepare(ref {context});"
+        source.AppendTagFields(definition.TagFields);
+        source.AppendLine($"        internal static {type} Instantiate(");
+        source.AppendContextParameters(
+            $"this global::Macaron.DependencyInjection.InstantiationContext<{type}> {context}",
+            definition.Parameters
         );
-
-        if (definition.DependencyStatements.Length > 0)
-        {
-            foreach (var statement in definition.DependencyStatements.Split('\n'))
-            {
-                source.AppendLine($"            {statement}");
-            }
-        }
-
+        source.AppendLine("        {");
+        source.AppendLine($"            var {definition.ResolverName} = ContextAccess<{type}>.Prepare(ref {context});");
+        source.AppendIndented(definition.DependencyStatements, indentLevel: 3);
         source.AppendLines(
+            "",
             $"            var {pending} = ContextAccess<{type}>.BeginInstantiation(ref {context});",
             "",
             "            try",
-            "            {",
-            $"                {pending}.Instance.{definition.MethodName}({definition.Arguments});",
+            "            {"
+        );
+        source.AppendIndented(
+            $"{pending}.Instance.{definition.MethodName}{definition.ArgumentList};",
+            indentLevel: 4
+        );
+        source.AppendLines(
+            "",
             $"                return {pending}.Complete();",
             "            }",
             "            catch",
             "            {",
             $"                {pending}.Abort();",
+            "",
             "                throw;",
             "            }",
             "        }",

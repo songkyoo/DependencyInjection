@@ -16,33 +16,20 @@ internal static class InjectionRenderer
             "    {"
         );
 
-        if (definition.TagFields.Length > 0)
-        {
-            foreach (var field in definition.TagFields.Split('\n'))
-            {
-                source.AppendLine($"        {field}");
-            }
-
-            source.AppendLine();
-        }
-
+        source.AppendTagFields(definition.TagFields);
         source.AppendLine("        internal static void Inject(");
-
-        var parameters = definition.Parameters.Length == 0 ? "" : $", {definition.Parameters}";
-
-        source.AppendLine($"            this global::Macaron.DependencyInjection.InjectionContext<{definition.ContextTypeName}> {definition.ContextName}{parameters})");
+        source.AppendContextParameters(
+            $"this global::Macaron.DependencyInjection.InjectionContext<{definition.ContextTypeName}> {definition.ContextName}",
+            definition.Parameters
+        );
         source.AppendLine("        {");
         source.AppendLine($"            var {definition.ResolverName} = {definition.ContextName}.Resolver;");
-
-        if (definition.DependencyStatements.Length > 0)
-        {
-            foreach (var statement in definition.DependencyStatements.Split('\n'))
-            {
-                source.AppendLine($"            {statement}");
-            }
-        }
-
-        source.AppendLine($"            {definition.ContextName}.Instance.{definition.MethodName}({definition.Arguments});");
+        source.AppendIndented(definition.DependencyStatements, indentLevel: 3);
+        source.AppendLine();
+        source.AppendIndented(
+            $"{definition.ContextName}.Instance.{definition.MethodName}{definition.ArgumentList};",
+            indentLevel: 3
+        );
         source.AppendLine("        }");
         source.AppendLine("    }");
         source.AppendLine("}");

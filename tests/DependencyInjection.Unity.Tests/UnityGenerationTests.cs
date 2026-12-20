@@ -67,6 +67,59 @@ public class UnityGenerationTests
     }
 
     [Test]
+    public void Instantiate_ShouldSeparateCloningInjectionAndControlFlow()
+    {
+        var input = Consumer(
+            """
+            using Macaron.DependencyInjection;
+            using UnityEngine;
+
+            public sealed class View : MonoBehaviour
+            {
+                [Inject]
+                public void Initialize(string label, [Assisted] int id) { }
+            }
+
+            public class Usage
+            {
+                public View Spawn(IDependencyResolver resolver, View view, Transform parent)
+                {
+                    return resolver.From(view, parent).Instantiate(42);
+                }
+            }
+            """
+        );
+
+        var (output, sources) = Generate(input);
+        var instantiation = sources.Single(source => source.HintName.StartsWith("InstantiationContextExtensions."));
+        var expected =
+            """
+                        string dependency0 = resolver.Resolve<string>();
+
+                        var pending = ContextAccess<global::View>.BeginInstantiation(ref context);
+
+                        try
+                        {
+                            pending.Instance.Initialize(
+                                /* label */ dependency0,
+                                id
+                            );
+
+                            return pending.Complete();
+                        }
+                        catch
+                        {
+                            pending.Abort();
+
+                            throw;
+                        }
+            """.ReplaceLineEndings("\n");
+
+        AssertCompiles(output);
+        Assert.That(instantiation.SourceText.ToString(), Does.Contain(expected));
+    }
+
+    [Test]
     public void FromAndOnForSameType_ShouldGenerateSeparateExtensionsAndBindInferredClone()
     {
         var input = Consumer(

@@ -174,6 +174,53 @@ public class MethodInjectionGenerationTests
     }
 
     [Test]
+    public void MarkedOverride_ShouldRunEvenWhenAnIntermediateOverloadReordersParameterNames()
+    {
+        var (compilation, _) = Generate(
+            """
+            using Macaron.DependencyInjection;
+
+            public class Base
+            {
+                public string Value;
+
+                public virtual void Initialize(int id, string name) => Value = "base";
+            }
+
+            public class Middle : Base
+            {
+                public void Initialize(string name, int id) => Value = "overload";
+            }
+
+            public class View : Middle
+            {
+                [Inject]
+                public override void Initialize(int id, string name) => Value = $"{id}|{name}";
+            }
+
+            public static class Probe
+            {
+                public static string Run()
+                {
+                    using var container = DependencyContainerFactory.Create(registrar =>
+                    {
+                        registrar.RegisterInstance(instance: 42);
+                        registrar.RegisterInstance(instance: "view");
+                    });
+                    var view = new View();
+
+                    container.On(view).Inject();
+
+                    return view.Value;
+                }
+            }
+            """
+        );
+
+        Assert.That(Execute<string>(compilation), Is.EqualTo("42|view"));
+    }
+
+    [Test]
     public void DerivedDirectDeclaration_ShouldHaveIndependentMethodAndConstructorPaths()
     {
         var (compilation, _) = Generate(

@@ -5,7 +5,7 @@ internal sealed record InjectionDefinition(
     string ContextTypeName,
     string MethodName,
     string Parameters,
-    string Arguments,
+    string ArgumentList,
     string DependencyStatements,
     string TagFields,
     string ContextName,

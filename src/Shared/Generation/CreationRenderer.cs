@@ -17,33 +17,17 @@ internal static class CreationRenderer
             "    {"
         );
 
-        if (factory.TagFields.Length > 0)
-        {
-            foreach (var field in factory.TagFields.Split('\n'))
-            {
-                source.AppendLine($"        {field}");
-            }
-
-            source.AppendLine();
-        }
-
+        source.AppendTagFields(factory.TagFields);
         source.AppendLine($"        internal static {factory.TypeName} Create(");
-
-        var parameters = definition.Parameters.Length == 0 ? "" : $", {definition.Parameters}";
-
-        source.AppendLine($"            this global::Macaron.DependencyInjection.CreationContext<{factory.TypeName}> {definition.ContextName}{parameters})");
+        source.AppendContextParameters(
+            $"this global::Macaron.DependencyInjection.CreationContext<{factory.TypeName}> {definition.ContextName}",
+            definition.Parameters
+        );
         source.AppendLine("        {");
         source.AppendLine($"            var {definition.ResolverName} = {definition.ContextName}.Resolver;");
-
-        if (factory.DependencyStatements.Length > 0)
-        {
-            foreach (var statement in factory.DependencyStatements.Split('\n'))
-            {
-                source.AppendLine($"            {statement}");
-            }
-        }
-
-        source.AppendLine($"            return {factory.CreationExpression};");
+        source.AppendIndented(factory.DependencyStatements, indentLevel: 3);
+        source.AppendLine();
+        source.AppendIndented($"return {factory.CreationExpression};", indentLevel: 3);
         source.AppendLine("        }");
         source.AppendLine("    }");
         source.AppendLine("}");
